@@ -6,6 +6,19 @@
     "width_mm": 500,
     "height_mm": 1000,
     "pixel_pitch_mm": 3.9,
-    "max_absorption_w": 60
+    "max_absorption_w": 60,
+    "panels_across": 4,
+    "panels_down": 3
+  },
+  {
+    "name": "quadrato",
+    "manufacturer": "mrled",
+    "project": "DF",
+    "width_mm": 500,
+    "height_mm": 500,
+    "pixel_pitch_mm": 2.5,
+    "max_absorption_w": 60,
+    "panels_across": 4,
+    "panels_down": 4
   }
 ]

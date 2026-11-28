@@ -1,0 +1,1820 @@
+import json
+
+import pandas as pd
+import streamlit as st
+from app_version import APP_VERSION
+from panel_archive import (
+    calculate_total_max_absorption,
+    load_panel_archive,
+    save_panel_profile,
+    update_panel_profile,
+)
+from wall_layout import (
+    build_panel_layout,
+    calculate_display_cell_size,
+    find_panel_at,
+)
+from wiring_canvas import render_wiring_canvas
+from wiring_pdf import build_layout_pdf, build_wiring_pdf
+from wiring_plan import (
+    ETHERNET_PORT_PIXEL_CAPACITY,
+    NETWORK_ROUTE_PRESETS,
+    calculate_ethernet_port_usage,
+    empty_wiring_plan,
+    next_network_segment_id,
+    next_power_segment_id,
+    order_network_panels,
+    validate_wiring_plan,
+)
+from novastar_catalog import (
+    get_recommended_controller,
+    calculate_panel_pixels,
+    novastar_products,
+)
+
+st.set_page_config(
+    page_title="LED wall calculator",
+    page_icon=":material/dashboard:",
+    layout="wide",
+)
+
+if "wall_wiring_manual" not in st.session_state:
+    st.session_state["wall_wiring_manual"] = empty_wiring_plan()
+
+# ── Sidebar: configurazione pannelli ────────────────────────────────
+panel_archive = load_panel_archive()
+
+with st.sidebar:
+    st.title("Specifiche pannello", icon=":material/tune:")
+    st.caption("Cambia tema dal menu in alto a destra → Settings → Appearance.")
+
+    profile_options = [-1, *range(len(panel_archive))]
+
+    def format_profile_option(index: int) -> str:
+        if index == -1:
+            return "Inserimento manuale"
+        profile = panel_archive[index]
+        return f"{profile['name']} — {profile['manufacturer']} · {profile['project']}"
+
+    selected_profile_index = st.selectbox(
+        "Tipo di pannello",
+        options=profile_options,
+        format_func=format_profile_option,
+        help="Seleziona un profilo salvato oppure inserisci le specifiche manualmente.",
+    )
+    selected_profile = (
+        None if selected_profile_index == -1 else panel_archive[selected_profile_index]
+    )
+    profile_widget_key = f"profile_{selected_profile_index}"
+
+    col1, col2 = st.columns(2)
+    with col1:
+        panel_width_mm = st.number_input(
+            "Larghezza pannello (mm)",
+            min_value=1,
+            value=int(selected_profile["width_mm"]) if selected_profile else 960,
+            step=10,
+            help="Dimensione base del singolo pannello in millimetri",
+            key=f"panel_width_{profile_widget_key}",
+        )
+    with col2:
+        panel_height_mm = st.number_input(
+            "Altezza pannello (mm)",
+            min_value=1,
+            value=int(selected_profile["height_mm"]) if selected_profile else 640,
+            step=10,
+            help="Dimensione altezza del singolo pannello in millimetri",
+            key=f"panel_height_{profile_widget_key}",
+        )
+
+    pixel_pitch = st.number_input(
+        "Pixel Pitch (mm)",
+        min_value=0.1,
+        max_value=100.0,
+        value=float(selected_profile["pixel_pitch_mm"]) if selected_profile else 2.5,
+        step=0.5,
+        help="Distanza tra due pixel adiacenti (pixel pitch) in millimetri",
+        key=f"panel_pitch_{profile_widget_key}",
+    )
+
+    max_absorption_per_panel_w = st.number_input(
+        "Assorbimento massimo per pannello (W)",
+        min_value=0,
+        value=int(selected_profile["max_absorption_w"]) if selected_profile else 0,
+        step=10,
+        help="Valore massimo dichiarato dal produttore; lascia 0 se non disponibile.",
+        key=f"panel_absorption_{profile_widget_key}",
+    )
+
+    panels_base = st.number_input(
+        "N° pannelli di base (orizzontale)",
+        min_value=1,
+        value=selected_profile["panels_across"] if selected_profile else 4,
+        step=1,
+        help="Quanti pannelli affiancati sull'asse orizzontale",
+        key=f"panels_across_{profile_widget_key}",
+    )
+    panels_height = st.number_input(
+        "N° pannelli in altezza (verticale)",
+        min_value=1,
+        value=selected_profile["panels_down"] if selected_profile else 3,
+        step=1,
+        help="Quanti pannelli impilati sull'asse verticale",
+        key=f"panels_down_{profile_widget_key}",
+    )
+
+    if selected_profile:
+        st.caption(
+            f"Produttore: {selected_profile['manufacturer']} · "
+            f"Progetto: {selected_profile['project']}"
+        )
+
+    with st.expander("Aggiungi un profilo", icon=":material/add:"):
+        st.caption(
+            "Vengono salvati layout, assorbimento massimo per pannello e schema di cablaggio."
+        )
+        with st.form("save_panel_profile_form"):
+            profile_name = st.text_input("Nome del pannello")
+            profile_manufacturer = st.text_input("Produttore")
+            profile_project = st.text_input("Progetto associato")
+            save_profile = st.form_submit_button(
+                "Aggiungi all'archivio", icon=":material/save:"
+            )
+
+        if save_profile:
+            try:
+                save_panel_profile(
+                    {
+                        "name": profile_name,
+                        "manufacturer": profile_manufacturer,
+                        "project": profile_project,
+                        "panels_across": panels_base,
+                        "panels_down": panels_height,
+                        "width_mm": panel_width_mm,
+                        "height_mm": panel_height_mm,
+                        "pixel_pitch_mm": pixel_pitch,
+                        "max_absorption_w": max_absorption_per_panel_w,
+                        "wiring": st.session_state["wall_wiring_manual"],
+                    }
+                )
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.session_state["panel_archive_notice"] = (
+                    f"Profilo '{profile_name.strip()}' aggiunto."
+                )
+                st.rerun()
+
+    if selected_profile:
+        with st.expander(
+            "Modifica o duplica il profilo selezionato",
+            icon=":material/edit:",
+        ):
+            with st.form(f"edit_panel_profile_{selected_profile_index}"):
+                edit_name = st.text_input(
+                    "Nome del pannello",
+                    value=selected_profile["name"],
+                    key=f"edit_name_{selected_profile_index}",
+                )
+                edit_manufacturer = st.text_input(
+                    "Produttore",
+                    value=selected_profile["manufacturer"],
+                    key=f"edit_manufacturer_{selected_profile_index}",
+                )
+                edit_project = st.text_input(
+                    "Progetto associato",
+                    value=selected_profile["project"],
+                    key=f"edit_project_{selected_profile_index}",
+                )
+                size_col1, size_col2 = st.columns(2)
+                with size_col1:
+                    edit_width = st.number_input(
+                        "Larghezza (mm)",
+                        min_value=1,
+                        value=int(selected_profile["width_mm"]),
+                        step=10,
+                        key=f"edit_width_{selected_profile_index}",
+                    )
+                with size_col2:
+                    edit_height = st.number_input(
+                        "Altezza (mm)",
+                        min_value=1,
+                        value=int(selected_profile["height_mm"]),
+                        step=10,
+                        key=f"edit_height_{selected_profile_index}",
+                    )
+
+                power_col1, power_col2 = st.columns(2)
+                with power_col1:
+                    edit_pitch = st.number_input(
+                        "Pixel pitch (mm)",
+                        min_value=0.1,
+                        value=float(selected_profile["pixel_pitch_mm"]),
+                        step=0.5,
+                        key=f"edit_pitch_{selected_profile_index}",
+                    )
+                with power_col2:
+                    edit_absorption = st.number_input(
+                        "Assorbimento massimo (W)",
+                        min_value=1,
+                        value=int(selected_profile["max_absorption_w"]),
+                        step=10,
+                        key=f"edit_absorption_{selected_profile_index}",
+                    )
+                layout_col1, layout_col2 = st.columns(2)
+                with layout_col1:
+                    edit_panels_across = st.number_input(
+                        "Pannelli orizzontali",
+                        min_value=1,
+                        value=selected_profile["panels_across"],
+                        step=1,
+                        key=f"edit_panels_across_{selected_profile_index}",
+                    )
+                with layout_col2:
+                    edit_panels_down = st.number_input(
+                        "Pannelli verticali",
+                        min_value=1,
+                        value=selected_profile["panels_down"],
+                        step=1,
+                        key=f"edit_panels_down_{selected_profile_index}",
+                    )
+                update_profile = st.form_submit_button(
+                    "Salva modifiche", icon=":material/save:"
+                )
+
+            if update_profile:
+                try:
+                    update_panel_profile(
+                        selected_profile_index,
+                        {
+                            "name": edit_name,
+                            "manufacturer": edit_manufacturer,
+                            "project": edit_project,
+                            "panels_across": edit_panels_across,
+                            "panels_down": edit_panels_down,
+                            "width_mm": edit_width,
+                            "height_mm": edit_height,
+                            "pixel_pitch_mm": edit_pitch,
+                            "max_absorption_w": edit_absorption,
+                            "wiring": selected_profile.get(
+                                "wiring", empty_wiring_plan()
+                            ),
+                        },
+                    )
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.session_state["panel_archive_notice"] = (
+                        f"Profilo '{edit_name.strip()}' aggiornato."
+                    )
+                    st.rerun()
+
+            st.caption("La copia mantiene le specifiche del profilo selezionato.")
+            with st.form(
+                f"duplicate_panel_profile_{selected_profile_index}_{len(panel_archive)}"
+            ):
+                duplicate_name = st.text_input(
+                    "Nome della copia",
+                    value=f"{selected_profile['name']} - copia {len(panel_archive) + 1}",
+                    key=f"duplicate_name_{selected_profile_index}_{len(panel_archive)}",
+                )
+                duplicate_profile = st.form_submit_button(
+                    "Duplica profilo", icon=":material/content_copy:"
+                )
+
+            if duplicate_profile:
+                duplicated_data = dict(selected_profile)
+                duplicated_data["name"] = duplicate_name
+                try:
+                    save_panel_profile(duplicated_data)
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.session_state["panel_archive_notice"] = (
+                        f"Copia '{duplicate_name.strip()}' aggiunta all'archivio."
+                    )
+                    st.rerun()
+
+    if "panel_archive_notice" in st.session_state:
+        st.success(st.session_state.pop("panel_archive_notice"))
+
+    st.download_button(
+        "Scarica archivio JSON",
+        data=json.dumps(panel_archive, ensure_ascii=False, indent=2),
+        file_name="panel_archive.json",
+        mime="application/json",
+        icon=":material/download:",
+    )
+    st.caption(
+        "Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository "
+        "per conservare i profili anche dopo un nuovo deploy."
+    )
+
+    st.markdown("---")
+    st.caption(f"Versione applicazione: v{APP_VERSION}")
+    st.markdown(
+        "[Davide Pedretti Biagioni - 2026](https://linktr.ee/davide.pedrettibiagioni)"
+    )
+
+
+# ── Calcoli ─────────────────────────────────────────────────────
+w_px, h_px = calculate_panel_pixels(panel_width_mm, panel_height_mm, pixel_pitch)
+panel_pixels_total = w_px * h_px
+wall_width_mm = panels_base * panel_width_mm
+wall_height_mm = panels_height * panel_height_mm
+wall_width_m = wall_width_mm / 1000
+wall_height_m = wall_height_mm / 1000
+panel_count = panels_base * panels_height
+total_width_px = w_px * panels_base
+total_height_px = h_px * panels_height
+total_pixels = panel_pixels_total * panel_count
+total_max_absorption_w = (
+    calculate_total_max_absorption(panel_count, max_absorption_per_panel_w)
+    if max_absorption_per_panel_w > 0
+    else None
+)
+recommendations = get_recommended_controller(total_width_px, total_height_px)
+
+summary_data = {
+    "Parametro": [
+        "Risoluzione totale (L × A)",
+        "Pixel totali LED",
+        "Pannello pixel (L × A)",
+        "Dimensione wall (m)",
+        "Densità pixel/m²",
+    ],
+    "Valore": [
+        f"{total_width_px} × {total_height_px}",
+        f"{total_pixels:,}",
+        f"{w_px} × {h_px}",
+        f"{wall_width_m:.3f} × {wall_height_m:.3f}",
+        f"{total_pixels / (wall_width_m * wall_height_m):,.0f}" if (wall_width_m * wall_height_m) > 0 else "N/A",
+    ],
+}
+
+panel_power_label = (
+    f"{max_absorption_per_panel_w:,} W"
+    if max_absorption_per_panel_w > 0
+    else "assorb. n.d."
+)
+panel_layout = build_panel_layout(
+    panels_base,
+    panels_height,
+    panel_width_mm,
+    panel_height_mm,
+    w_px,
+    h_px,
+    max_absorption_per_panel_w or None,
+)
+panel_details = [
+    {
+        "Pannello": f"P{panel['row']},{panel['column']}",
+        "Colonna (x)": panel["x_mm"],
+        "Riga (y)": panel["y_mm"],
+        "Pixel X": panel["width_px"],
+        "Pixel Y": panel["height_px"],
+        "Area pixel": panel["pixel_count"],
+        "Assorbimento massimo (W)": panel["max_absorption_w"],
+    }
+    for panel in panel_layout
+]
+
+st.title("LED wall calculator", icon=":material/dashboard:")
+st.caption("Dimensionamento pannelli, hardware NovaStar e assorbimento elettrico.")
+if selected_profile:
+    st.caption(
+        f"Profilo: {selected_profile['name']} · {selected_profile['manufacturer']} · "
+        f"Progetto {selected_profile['project']}"
+    )
+
+overview_tab, hardware_tab, layout_tab, details_tab = st.tabs(
+    ["Riepilogo", "Hardware", "Layout", "Dettaglio"]
+)
+
+with overview_tab:
+    st.header("Dimensionamento LED wall", icon=":material/dashboard:")
+    with st.container(border=True):
+        st.subheader("Configurazione", icon=":material/tune:")
+        wall_cols = st.columns(4)
+        wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
+        wall_cols[1].metric("Dimensioni", f"{wall_width_m:.2f} × {wall_height_m:.2f} m")
+        wall_cols[2].metric("Risoluzione", f"{total_width_px} × {total_height_px} px")
+        wall_cols[3].metric("Pixel totali", f"{total_pixels:,}")
+
+    with st.container(border=True):
+        st.subheader("Specifiche pannello", icon=":material/bar_chart:")
+        panel_cols = st.columns(4)
+        panel_cols[0].metric("Dimensioni", f"{panel_width_mm} × {panel_height_mm} mm")
+        panel_cols[1].metric("Pixel pitch", f"{pixel_pitch:g} mm")
+        panel_cols[2].metric("Risoluzione pannello", f"{w_px} × {h_px} px")
+        panel_cols[3].metric("Pixel per pannello", f"{panel_pixels_total:,}")
+
+    with st.container(border=True):
+        st.subheader("Assorbimento elettrico massimo", icon=":material/analytics:")
+        if total_max_absorption_w is not None:
+            power_cols = st.columns(3)
+            power_cols[0].metric(
+                "Per pannello", f"{max_absorption_per_panel_w:,.0f} W"
+            )
+            power_cols[1].metric("Numero pannelli", f"{panel_count}")
+            power_cols[2].metric(
+                "Totale stimato", f"{total_max_absorption_w:,.0f} W"
+            )
+            st.caption(
+                f"Equivalente a {total_max_absorption_w / 1000:,.2f} kW. "
+                "La stima non include controller, alimentatori o altri apparati."
+            )
+        else:
+            st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
+
+with hardware_tab:
+    st.header("Configurazione hardware", icon=":material/settings:")
+    with st.container(border=True):
+        st.subheader("Riepilogo tecnico")
+        st.dataframe(
+            pd.DataFrame(summary_data),
+            width="stretch",
+            hide_index=True,
+        )
+
+    st.subheader("Matrici NovaStar MCTRL consigliate", icon=":material/build:")
+    if recommendations:
+        for controller in recommendations:
+            with st.container(border=True):
+                st.subheader(controller["model"])
+                st.badge(
+                    "NovaStar MCTRL",
+                    icon=":material/settings:",
+                    color="blue",
+                )
+                controller_cols = st.columns(3)
+                controller_cols[0].metric(
+                    "Risoluzione massima",
+                    f"{controller['max_resolution_width']} × "
+                    f"{controller['max_resolution_height']}",
+                )
+                controller_cols[1].metric(
+                    "Capacità massima",
+                    f"{controller['total_pixels']:,} px",
+                )
+                controller_cols[2].metric("Uscite", controller["ports"])
+                st.caption(controller["description"])
+                st.caption(controller["recommended_use"])
+                st.link_button(
+                    "Apri scheda ufficiale",
+                    controller["official_url"],
+                    icon=":material/description:",
+                )
+    else:
+        st.warning(
+            f"La risoluzione {total_width_px} × {total_height_px} px supera la capacità "
+            "dei controller MCTRL presenti nel catalogo.",
+            icon=":material/warning:",
+        )
+    st.caption(
+        "Dati hardware indicativi: verificare sempre le specifiche nel "
+        "[catalogo ufficiale NovaStar](https://www.novastar.tech)."
+    )
+
+with layout_tab:
+    st.header("Schema del LED wall", icon=":material/visibility:")
+    st.caption(
+        "Mappa e configurazione matrice restano visibili; scorri la colonna dei controlli "
+        "per impostare rete e alimentazione."
+    )
+    st.html(
+        """
+        <style>
+        @media (min-width: 900px) {
+          [role="tabpanel"]:has(.st-key-wall-layout-canvas-sticky) {
+            overflow: visible !important;
+          }
+          .st-key-wall-layout-canvas-sticky {
+            position: sticky;
+            top: 15vh;
+            align-self: flex-start;
+            z-index: 1;
+            width: 100%;
+            height: min(70vh, 640px) !important;
+            max-height: min(70vh, 640px) !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 0 !important;
+          }
+          .st-key-matrix-config-sticky {
+            position: sticky;
+            top: 15vh;
+            align-self: flex-start;
+            z-index: 1;
+          }
+        }
+        </style>
+        """
+    )
+    preview_col, matrix_col, controls_col = st.columns(
+        [1.3, 1.1, 1.2],
+        gap="medium",
+    )
+    with preview_col:
+        st.subheader("Layout LED wall")
+        canvas_section = preview_col.container(
+            key="wall-layout-canvas-sticky",
+        )
+        zoom_key = "wall_layout_zoom"
+        saved_zoom = st.session_state.get(zoom_key, 80)
+        if isinstance(saved_zoom, bool) or not isinstance(saved_zoom, int):
+            st.session_state[zoom_key] = 80
+        else:
+            st.session_state[zoom_key] = min(100, max(0, saved_zoom))
+        with preview_col.container(
+            horizontal=True,
+            horizontal_alignment="right",
+        ):
+            layout_zoom = st.number_input(
+                "Zoom schema (%)",
+                min_value=0,
+                max_value=100,
+                value=None,
+                step=10,
+                format="%03d",
+                width=160,
+                help="Usa i pulsanti meno e più per ridurre o aumentare lo zoom.",
+                key=zoom_key,
+            )
+        preview_legend_section = preview_col.container()
+        cell_width_px, cell_height_px = calculate_display_cell_size(
+            panel_width_mm,
+            panel_height_mm,
+            layout_zoom,
+        )
+    matrix_section = matrix_col.container(
+        height=640,
+        key="matrix-config-sticky",
+        border=False,
+    )
+    controls_scroll = controls_col.container(
+        height=640,
+        key="wiring-controls-scroll",
+        border=False,
+    )
+    route_section = controls_scroll.container()
+    network_points_section = controls_scroll.container()
+    power_section = controls_scroll.container()
+    power_points_section = controls_scroll.container()
+    save_section = controls_scroll.container()
+    export_section = controls_scroll.container()
+    wiring_state_key = (
+        "wall_wiring_manual"
+        if selected_profile is None
+        else f"wall_wiring_profile_{selected_profile_index}"
+    )
+    if wiring_state_key not in st.session_state:
+        wiring_source = (
+            None if selected_profile is None else selected_profile.get("wiring")
+        )
+        st.session_state[wiring_state_key] = validate_wiring_plan(wiring_source)
+    wiring_plan = validate_wiring_plan(st.session_state[wiring_state_key])
+    st.session_state[wiring_state_key] = wiring_plan
+    interaction_mode_key = f"wiring_interaction_{profile_widget_key}"
+    st.session_state.setdefault(interaction_mode_key, "view")
+    if st.session_state[interaction_mode_key] == "matrix_point":
+        st.session_state[interaction_mode_key] = "view"
+    pending_entry_widget_key = f"wiring_pending_entry_widget_{profile_widget_key}"
+    pending_entry_panels_key = f"wiring_pending_entry_panels_{profile_widget_key}"
+    pending_entry_segment_key = f"wiring_pending_entry_segment_{profile_widget_key}"
+    pending_entry_selection_key = f"wiring_pending_entry_selection_{profile_widget_key}"
+    entry_notice_key = f"wiring_entry_notice_{profile_widget_key}"
+    pending_power_entry_widget_key = (
+        f"wiring_power_pending_entry_widget_{profile_widget_key}"
+    )
+    pending_power_entry_panels_key = (
+        f"wiring_power_pending_entry_panels_{profile_widget_key}"
+    )
+    pending_power_entry_segment_key = (
+        f"wiring_power_pending_entry_segment_{profile_widget_key}"
+    )
+    pending_power_entry_selection_key = (
+        f"wiring_power_pending_entry_selection_{profile_widget_key}"
+    )
+    power_entry_notice_key = f"wiring_power_entry_notice_{profile_widget_key}"
+
+    panel_ids = [str(panel["id"]) for panel in panel_layout]
+    if not wiring_plan["network_segments"] and wiring_plan["panel_segments"]:
+        legacy_groups = {}
+        for panel_id, segment_id in wiring_plan["panel_segments"].items():
+            if panel_id in panel_ids:
+                legacy_groups.setdefault(segment_id, []).append(panel_id)
+        wiring_plan["network_segments"] = []
+        for segment_id, segment_panels in legacy_groups.items():
+            ordered_panel_ids = order_network_panels(
+                panel_layout,
+                segment_panels,
+                "horizontal_snake_up",
+            )
+            wiring_plan["network_segments"].append(
+                {
+                    "id": segment_id,
+                    "preset": "horizontal_snake_up",
+                    "entry_panel_id": ordered_panel_ids[0],
+                    "panel_ids": ordered_panel_ids,
+                }
+            )
+
+    def refresh_panel_segment_labels() -> None:
+        labels_by_panel = {}
+        for segment in wiring_plan["network_segments"]:
+            for step, panel_id in enumerate(segment["panel_ids"], start=1):
+                entry_note = " IN" if step == 1 else ""
+                labels_by_panel.setdefault(panel_id, []).append(
+                    f"{segment['id']} {step}/{len(segment['panel_ids'])}{entry_note}"
+                )
+        for panel_id in panel_ids:
+            wiring_plan["panel_segments"].pop(panel_id, None)
+        wiring_plan["panel_segments"].update(
+            {
+                panel_id: " · ".join(segment_labels)
+                for panel_id, segment_labels in labels_by_panel.items()
+            }
+        )
+
+    def arm_canvas_interaction(mode: str) -> None:
+        st.session_state[interaction_mode_key] = mode
+
+    def arm_entry_selection(
+        entry_widget_key: str,
+        segment_id: str,
+        selected_panel_ids: list[str],
+    ) -> None:
+        st.session_state.pop(entry_notice_key, None)
+        st.session_state[pending_entry_widget_key] = entry_widget_key
+        st.session_state[pending_entry_segment_key] = segment_id
+        st.session_state[pending_entry_panels_key] = selected_panel_ids
+        st.session_state[interaction_mode_key] = "select_entry"
+
+    def arm_power_entry_selection(
+        entry_widget_key: str,
+        segment_id: str,
+        selected_panel_ids: list[str],
+    ) -> None:
+        st.session_state.pop(power_entry_notice_key, None)
+        st.session_state[pending_power_entry_widget_key] = entry_widget_key
+        st.session_state[pending_power_entry_segment_key] = segment_id
+        st.session_state[pending_power_entry_panels_key] = selected_panel_ids
+        st.session_state[interaction_mode_key] = "select_power_entry"
+
+    matrix_ethernet_port_count = 0
+    matrix_model_for_usage = wiring_plan["matrix_model"]
+    port_assignments_for_usage = list(wiring_plan["port_assignments"])
+    with matrix_section.expander(
+        "Matrice MCTRL e porte Main/Backup",
+        icon=":material/settings_input_component:",
+        expanded=True,
+    ):
+        st.caption(
+            "Seleziona prima il modello: puoi assegnare solo le uscite presenti nella "
+            "configurazione della matrice come M (Main/primaria) o B (backup)."
+        )
+        recommended_models = [controller["model"] for controller in recommendations]
+        saved_model = wiring_plan["matrix_model"]
+        matrix_options = list(recommended_models)
+        if saved_model and saved_model not in matrix_options:
+            matrix_options.insert(0, saved_model)
+            st.warning(
+                f"{saved_model} non è tra le matrici consigliate per la risoluzione corrente."
+            )
+        if matrix_options:
+            default_model_index = (
+                matrix_options.index(saved_model)
+                if saved_model in matrix_options
+                else 0
+            )
+            matrix_widget_key = f"wiring_matrix_model_{profile_widget_key}"
+            if st.session_state.get(matrix_widget_key) not in matrix_options:
+                st.session_state[matrix_widget_key] = matrix_options[
+                    default_model_index
+                ]
+            matrix_model = st.selectbox(
+                "Matrice MCTRL",
+                options=matrix_options,
+                index=default_model_index,
+                key=matrix_widget_key,
+            )
+            matrix_info = next(
+                product
+                for product in novastar_products
+                if product["model"] == matrix_model
+            )
+            matrix_model_for_usage = matrix_model
+            matrix_ethernet_port_count = matrix_info["ethernet_ports"]
+            st.caption(
+                f"Uscite disponibili: {matrix_info['ethernet_ports']} Ethernet, "
+                f"{matrix_info['optical_ports']} ottiche."
+            )
+            port_descriptors = [
+                (f"ETH {port}", "ethernet", port)
+                for port in range(1, matrix_info["ethernet_ports"] + 1)
+            ] + [
+                (f"OPT {port}", "optical", port)
+                for port in range(1, matrix_info["optical_ports"] + 1)
+            ]
+            if saved_model == matrix_model:
+                existing_port_assignments = {
+                    (
+                        assignment.get("port_type", "ethernet"),
+                        assignment["port"],
+                    ): assignment
+                    for assignment in wiring_plan["port_assignments"]
+                }
+            else:
+                existing_port_assignments = {}
+
+            network_segment_ids = [
+                segment["id"] for segment in wiring_plan["network_segments"]
+            ]
+            if network_segment_ids:
+                st.caption(
+                    "Collega ogni uscita della matrice a un segmento: scegli prima "
+                    "il ruolo M/B e poi il segmento S1, S2, S3…"
+                )
+                port_rows = []
+                for port_label, port_type, port_number in port_descriptors:
+                    assignment = existing_port_assignments.get(
+                        (port_type, port_number), {}
+                    )
+                    segment_id = assignment.get("segment_id")
+                    port_rows.append(
+                        {
+                            "Porta": port_label,
+                            "Ruolo": assignment.get("role", "—"),
+                            "Segmento": (
+                                segment_id
+                                if segment_id in network_segment_ids
+                                else "—"
+                            ),
+                        }
+                    )
+                port_by_label = {
+                    port_label: (port_type, port_number)
+                    for port_label, port_type, port_number in port_descriptors
+                }
+                segment_signature = "_".join(network_segment_ids)
+                port_table = st.data_editor(
+                    pd.DataFrame(port_rows),
+                    column_config={
+                        "Porta": st.column_config.TextColumn(
+                            "Porta matrice",
+                            disabled=True,
+                        ),
+                        "Ruolo": st.column_config.SelectboxColumn(
+                            "Servizio",
+                            options=["—", "M", "B"],
+                            help="M = Main/primaria; B = backup.",
+                        ),
+                        "Segmento": st.column_config.SelectboxColumn(
+                            "Collegamento",
+                            options=["—", *network_segment_ids],
+                            help="Seleziona il segmento servito da questa porta.",
+                        ),
+                    },
+                    num_rows="fixed",
+                    hide_index=True,
+                    key=(
+                        f"wiring_port_table_{profile_widget_key}_"
+                        f"{matrix_model}_{segment_signature}"
+                    ),
+                )
+                port_assignments_for_usage = []
+                incomplete_ports = []
+                for row in port_table.to_dict("records"):
+                    role = row["Ruolo"]
+                    port_label = row["Porta"]
+                    segment_id = row["Segmento"]
+                    if role in {"M", "B"} and segment_id not in network_segment_ids:
+                        incomplete_ports.append(port_label)
+                    elif role in {"M", "B"}:
+                        port_type, port_number = port_by_label[port_label]
+                        port_assignments_for_usage.append(
+                            {
+                                "port_type": port_type,
+                                "port": port_number,
+                                "role": role,
+                                "segment_id": segment_id,
+                            }
+                        )
+                if st.button(
+                    "Applica collegamenti porte",
+                    key=f"apply_matrix_ports_{profile_widget_key}",
+                ):
+                    if incomplete_ports:
+                        st.error(
+                            "Seleziona un segmento per le porte: "
+                            + ", ".join(incomplete_ports)
+                        )
+                    else:
+                        wiring_plan["matrix_model"] = matrix_model
+                        wiring_plan["port_assignments"] = port_assignments_for_usage
+                        try:
+                            wiring_plan = validate_wiring_plan(wiring_plan)
+                        except ValueError as error:
+                            st.error(str(error))
+                        else:
+                            st.session_state[wiring_state_key] = wiring_plan
+                            st.success(
+                                f"Collegate {len(port_assignments_for_usage)} porte al controller "
+                                f"{matrix_model}."
+                            )
+            else:
+                st.info(
+                    "Crea prima un segmento di rete: potrai poi collegarlo "
+                    "direttamente alle porte Ethernet della matrice."
+                )
+        else:
+            st.warning(
+                "Non ci sono matrici MCTRL consigliate per la risoluzione corrente."
+            )
+
+    matrix_usage_section = matrix_section.container()
+
+    with route_section.expander(
+        "Punto d'ingresso e percorso rete",
+        icon=":material/hub:",
+        expanded=True,
+    ):
+        entry_notice = st.session_state.get(entry_notice_key)
+        if entry_notice:
+            notice_kind, notice_text = entry_notice
+            if notice_kind == "success":
+                st.success(notice_text)
+            else:
+                st.warning(notice_text)
+        st.caption(
+            "Ogni segmento raggruppa i pannelli attraversati da una porta. "
+            "Le porte M e B dello stesso segmento seguono la stessa sequenza."
+        )
+        existing_segments = wiring_plan["network_segments"]
+        segment_options = ["Nuovo segmento", *[segment["id"] for segment in existing_segments]]
+        selected_segment_widget_key = f"edit_network_segment_{profile_widget_key}"
+        if st.session_state.get(selected_segment_widget_key) not in segment_options:
+            st.session_state[selected_segment_widget_key] = "Nuovo segmento"
+        selected_segment_option = st.selectbox(
+            "Segmento da configurare",
+            options=segment_options,
+            key=selected_segment_widget_key,
+        )
+        editing_segment = next(
+            (
+                segment
+                for segment in existing_segments
+                if segment["id"] == selected_segment_option
+            ),
+            None,
+        )
+        segment_id = (
+            editing_segment["id"]
+            if editing_segment
+            else next_network_segment_id(existing_segments)
+        )
+        segment_widget_suffix = (
+            f"edit_{selected_segment_option}"
+            if editing_segment
+            else f"new_{segment_id}"
+        )
+        st.caption(
+            f"ID segmento: {segment_id}"
+            if editing_segment
+            else f"Nuovo segmento: {segment_id} (assegnato automaticamente)"
+        )
+        panels_used_by_other_segments = {
+            panel_id
+            for segment in existing_segments
+            if not editing_segment or segment["id"] != editing_segment["id"]
+            for panel_id in segment["panel_ids"]
+        }
+        available_panel_ids = [
+            panel_id
+            for panel_id in panel_ids
+            if panel_id not in panels_used_by_other_segments
+        ]
+        if not available_panel_ids:
+            st.info("Tutti i pannelli del layout sono già assegnati ad altri segmenti.")
+        selected_segment_panels = st.multiselect(
+            "Pannelli attraversati dal segmento",
+            options=available_panel_ids,
+            default=(
+                [
+                    panel_id
+                    for panel_id in editing_segment["panel_ids"]
+                    if panel_id in panel_ids
+                ]
+                if editing_segment
+                else []
+            ),
+            key=f"network_segment_panels_{profile_widget_key}_{segment_widget_suffix}",
+        )
+        preview_network_segments = [
+            (
+                {**segment, "panel_ids": list(selected_segment_panels)}
+                if editing_segment and segment["id"] == editing_segment["id"]
+                else segment
+            )
+            for segment in existing_segments
+        ]
+        if not editing_segment and selected_segment_panels:
+            preview_network_segments.append(
+                {
+                    "id": segment_id,
+                    "panel_ids": list(selected_segment_panels),
+                }
+            )
+        if matrix_ethernet_port_count:
+            ethernet_usage = calculate_ethernet_port_usage(
+                panel_layout,
+                preview_network_segments,
+                port_assignments_for_usage,
+                matrix_ethernet_port_count,
+            )
+            with matrix_usage_section:
+                st.subheader("Utilizzo porte Ethernet")
+                st.caption(
+                    f"Capacità di riferimento: {ETHERNET_PORT_PIXEL_CAPACITY:,} pixel per porta. "
+                    "Il carico si aggiorna mentre selezioni i pannelli."
+                )
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Uscita": f"ETH {usage['port']}",
+                                "Collegamento": (
+                                    f"{usage['segment_id']} · {usage['role']}"
+                                    if usage["segment_id"]
+                                    else "—"
+                                ),
+                                "Pixel": f"{usage['pixel_count']:,}",
+                                "Residui": f"{usage['remaining_pixels']:,}",
+                                "Utilizzo": f"{usage['utilization_percent']:.1f}%",
+                            }
+                            for usage in ethernet_usage
+                        ]
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                )
+                over_capacity = [
+                    usage
+                    for usage in ethernet_usage
+                    if usage["pixel_count"] > ETHERNET_PORT_PIXEL_CAPACITY
+                ]
+                if over_capacity:
+                    port_warnings = "; ".join(
+                        f"ETH {usage['port']}: {usage['pixel_count']:,} px "
+                        f"({usage['utilization_percent']:.1f}%)"
+                        for usage in over_capacity
+                    )
+                    st.warning(
+                        "Capacità di 650.000 pixel superata: " + port_warnings
+                    )
+        preset_options = list(NETWORK_ROUTE_PRESETS)
+        selected_preset = st.selectbox(
+            "Schema di collegamento",
+            options=preset_options,
+            format_func=lambda preset: NETWORK_ROUTE_PRESETS[preset]["label"],
+            index=(
+                preset_options.index(editing_segment["preset"])
+                if editing_segment
+                else preset_options.index("horizontal_snake_up")
+            ),
+            key=f"network_segment_preset_{profile_widget_key}_{segment_widget_suffix}",
+        )
+        entry_panel_widget_key = (
+            f"network_segment_entry_{profile_widget_key}_{segment_widget_suffix}"
+        )
+        if selected_segment_panels:
+            default_order = order_network_panels(
+                panel_layout,
+                selected_segment_panels,
+                selected_preset,
+            )
+            saved_entry_panel = (
+                editing_segment.get("entry_panel_id")
+                if editing_segment
+                else default_order[0]
+            )
+            if saved_entry_panel not in selected_segment_panels:
+                saved_entry_panel = default_order[0]
+            if (
+                st.session_state.get(pending_entry_widget_key)
+                == entry_panel_widget_key
+                and st.session_state.get(pending_entry_selection_key)
+                in selected_segment_panels
+            ):
+                st.session_state[entry_panel_widget_key] = st.session_state[
+                    pending_entry_selection_key
+                ]
+                st.session_state.pop(pending_entry_widget_key, None)
+                st.session_state.pop(pending_entry_panels_key, None)
+                st.session_state.pop(pending_entry_segment_key, None)
+                st.session_state.pop(pending_entry_selection_key, None)
+            if st.session_state.get(entry_panel_widget_key) not in selected_segment_panels:
+                st.session_state[entry_panel_widget_key] = saved_entry_panel
+            entry_panel_id = st.selectbox(
+                "Pannello di ingresso",
+                options=selected_segment_panels,
+                key=entry_panel_widget_key,
+                help="Selezionalo qui o usa il pulsante per indicarlo direttamente sul layout.",
+            )
+            st.button(
+                "Scegli ingresso cliccando sul layout",
+                icon=":material/ads_click:",
+                disabled=not selected_segment_panels,
+                on_click=arm_entry_selection,
+                args=(
+                    entry_panel_widget_key,
+                    segment_id,
+                    list(selected_segment_panels),
+                ),
+                key=f"select_entry_panel_{profile_widget_key}_{segment_widget_suffix}",
+            )
+            if (
+                st.session_state[interaction_mode_key] == "select_entry"
+                and st.session_state.get(pending_entry_segment_key)
+                == segment_id
+            ):
+                st.info(
+                    "Clicca un pannello appartenente a questo segmento nel layout a sinistra."
+                )
+        else:
+            entry_panel_id = None
+            st.info("Seleziona prima i pannelli del segmento.")
+        if st.button(
+            "Salva percorso rete",
+            key=f"save_network_segment_{profile_widget_key}",
+            disabled=(
+                not segment_id
+                or not selected_segment_panels
+                or entry_panel_id is None
+            ),
+        ):
+            try:
+                ordered_panel_ids = order_network_panels(
+                    panel_layout,
+                    selected_segment_panels,
+                    selected_preset,
+                    entry_panel_id,
+                )
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                remaining_segments = (
+                    [
+                        segment
+                        for segment in wiring_plan["network_segments"]
+                        if segment["id"] != editing_segment["id"]
+                    ]
+                    if editing_segment
+                    else list(wiring_plan["network_segments"])
+                )
+                if any(
+                    segment["id"].casefold() == segment_id.casefold()
+                    for segment in remaining_segments
+                ):
+                    st.error(f"Il segmento '{segment_id}' esiste già.")
+                else:
+                    wiring_plan["network_segments"] = [
+                        *remaining_segments,
+                        {
+                            "id": segment_id,
+                            "preset": selected_preset,
+                            "entry_panel_id": entry_panel_id,
+                            "panel_ids": ordered_panel_ids,
+                        },
+                    ]
+                    refresh_panel_segment_labels()
+                    st.session_state[wiring_state_key] = validate_wiring_plan(
+                        wiring_plan
+                    )
+                    st.rerun()
+
+        if wiring_plan["network_segments"]:
+            port_summary = {}
+            for assignment in wiring_plan["port_assignments"]:
+                port_summary.setdefault(assignment["segment_id"], []).append(
+                    f"{assignment['role']} · "
+                    f"{'ETH' if assignment.get('port_type', 'ethernet') == 'ethernet' else 'OPT'} "
+                    f"{assignment['port']}"
+                )
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Segmento": segment["id"],
+                            "Ingresso": segment["entry_panel_id"],
+                            "Preset": NETWORK_ROUTE_PRESETS[segment["preset"]]["label"],
+                            "Ordine pannelli": " → ".join(segment["panel_ids"]),
+                            "Porte": " / ".join(
+                                port_summary.get(segment["id"], ["Da configurare"])
+                            ),
+                        }
+                        for segment in wiring_plan["network_segments"]
+                    ]
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+            segment_to_remove = st.selectbox(
+                "Segmento da eliminare",
+                options=[segment["id"] for segment in wiring_plan["network_segments"]],
+                key=f"remove_network_segment_select_{profile_widget_key}",
+            )
+            if st.button(
+                "Elimina segmento",
+                key=f"remove_network_segment_{profile_widget_key}",
+            ):
+                wiring_plan["network_segments"] = [
+                    segment
+                    for segment in wiring_plan["network_segments"]
+                    if segment["id"] != segment_to_remove
+                ]
+                wiring_plan["port_assignments"] = [
+                    assignment
+                    for assignment in wiring_plan["port_assignments"]
+                    if assignment["segment_id"] != segment_to_remove
+                ]
+                refresh_panel_segment_labels()
+                st.session_state[wiring_state_key] = wiring_plan
+                st.rerun()
+        else:
+            st.caption("Nessun segmento di rete configurato.")
+
+    network_action_key = f"wiring_network_action_{profile_widget_key}"
+    network_action = network_points_section.selectbox(
+        "Punti di rete",
+        options=["view", "add_network"],
+        format_func=lambda value: (
+            "Esplora rete" if value == "view" else "Aggiungi punto rete sul layout"
+        ),
+        key=network_action_key,
+    )
+    if network_action == "add_network":
+        network_points_section.info(
+            "Clicca sul layout a sinistra per posizionare un punto rete."
+        )
+
+    power_action_key = f"wiring_power_action_{profile_widget_key}"
+    if st.session_state.get(power_action_key) not in {"view", "add_power"}:
+        st.session_state[power_action_key] = "view"
+    power_action = power_section.selectbox(
+        "Punti di corrente",
+        options=["view", "add_power"],
+        format_func=lambda value: {
+            "view": "Esplora alimentazione",
+            "add_power": "Aggiungi punto corrente sul layout",
+        }[value],
+        key=power_action_key,
+    )
+    if power_action == "add_power":
+        power_section.info(
+            "Clicca sul layout a sinistra per posizionare un punto sorgente."
+        )
+
+    with power_section.expander(
+        "Segmenti di alimentazione",
+        icon=":material/electrical_services:",
+        expanded=True,
+    ):
+        power_entry_notice = st.session_state.get(power_entry_notice_key)
+        if power_entry_notice:
+            notice_kind, notice_text = power_entry_notice
+            if notice_kind == "success":
+                st.success(notice_text)
+            else:
+                st.warning(notice_text)
+
+        existing_power_segments = wiring_plan["power_segments"]
+        power_segment_options = [
+            "Nuovo segmento",
+            *[segment["id"] for segment in existing_power_segments],
+        ]
+        selected_power_segment_key = (
+            f"edit_power_segment_{profile_widget_key}"
+        )
+        if (
+            st.session_state.get(selected_power_segment_key)
+            not in power_segment_options
+        ):
+            st.session_state[selected_power_segment_key] = "Nuovo segmento"
+        selected_power_segment = st.selectbox(
+            "Segmento elettrico da configurare",
+            options=power_segment_options,
+            key=selected_power_segment_key,
+        )
+        editing_power_segment = next(
+            (
+                segment
+                for segment in existing_power_segments
+                if segment["id"] == selected_power_segment
+            ),
+            None,
+        )
+        power_segment_id = (
+            editing_power_segment["id"]
+            if editing_power_segment
+            else next_power_segment_id(existing_power_segments)
+        )
+        power_widget_suffix = (
+            f"edit_{selected_power_segment}"
+            if editing_power_segment
+            else f"new_{power_segment_id}"
+        )
+        st.caption(
+            f"ID segmento: {power_segment_id}"
+            if editing_power_segment
+            else f"Nuovo segmento: {power_segment_id} (assegnato automaticamente)"
+        )
+
+        source_point_ids = [
+            point["id"]
+            for point in wiring_plan["points"]
+            if point["kind"] == "power"
+        ]
+        source_point_id = None
+        if source_point_ids:
+            source_point_widget_key = (
+                f"power_segment_source_{profile_widget_key}_{power_widget_suffix}"
+            )
+            saved_source_point = (
+                editing_power_segment.get("source_point_id")
+                if editing_power_segment
+                else source_point_ids[0]
+            )
+            if st.session_state.get(source_point_widget_key) not in source_point_ids:
+                st.session_state[source_point_widget_key] = (
+                    saved_source_point
+                    if saved_source_point in source_point_ids
+                    else source_point_ids[0]
+                )
+            source_point_id = st.selectbox(
+                "Punto sorgente di corrente",
+                options=source_point_ids,
+                key=source_point_widget_key,
+            )
+        else:
+            st.info("Aggiungi un punto di corrente sul layout da usare come sorgente.")
+
+        panels_used_by_other_power_segments = {
+            panel_id
+            for segment in existing_power_segments
+            if (
+                not editing_power_segment
+                or segment["id"] != editing_power_segment["id"]
+            )
+            for panel_id in segment["panel_ids"]
+        }
+        available_power_panel_ids = [
+            panel_id
+            for panel_id in panel_ids
+            if panel_id not in panels_used_by_other_power_segments
+        ]
+        if not available_power_panel_ids:
+            st.info(
+                "Tutti i pannelli del layout sono già assegnati ad altri segmenti elettrici."
+            )
+        selected_power_panels = st.multiselect(
+            "Pannelli alimentati dal segmento",
+            options=available_power_panel_ids,
+            default=(
+                [
+                    panel_id
+                    for panel_id in editing_power_segment["panel_ids"]
+                    if panel_id in panel_ids
+                ]
+                if editing_power_segment
+                else []
+            ),
+            key=f"power_segment_panels_{profile_widget_key}_{power_widget_suffix}",
+        )
+        power_preset_key = (
+            f"power_segment_preset_{profile_widget_key}_{power_widget_suffix}"
+        )
+        preset_options = list(NETWORK_ROUTE_PRESETS)
+        saved_power_preset = (
+            editing_power_segment["preset"]
+            if editing_power_segment
+            else "horizontal_snake_up"
+        )
+        if st.session_state.get(power_preset_key) not in preset_options:
+            st.session_state[power_preset_key] = saved_power_preset
+        selected_power_preset = st.selectbox(
+            "Schema di collegamento elettrico",
+            options=preset_options,
+            format_func=lambda preset: NETWORK_ROUTE_PRESETS[preset]["label"],
+            key=power_preset_key,
+        )
+        power_entry_widget_key = (
+            f"power_segment_entry_{profile_widget_key}_{power_widget_suffix}"
+        )
+        if selected_power_panels:
+            default_power_order = order_network_panels(
+                panel_layout,
+                selected_power_panels,
+                selected_power_preset,
+            )
+            saved_power_entry = (
+                editing_power_segment.get("entry_panel_id")
+                if editing_power_segment
+                else default_power_order[0]
+            )
+            if saved_power_entry not in selected_power_panels:
+                saved_power_entry = default_power_order[0]
+            if (
+                st.session_state.get(pending_power_entry_widget_key)
+                == power_entry_widget_key
+                and st.session_state.get(pending_power_entry_selection_key)
+                in selected_power_panels
+            ):
+                st.session_state[power_entry_widget_key] = st.session_state[
+                    pending_power_entry_selection_key
+                ]
+                st.session_state.pop(pending_power_entry_widget_key, None)
+                st.session_state.pop(pending_power_entry_panels_key, None)
+                st.session_state.pop(pending_power_entry_segment_key, None)
+                st.session_state.pop(pending_power_entry_selection_key, None)
+            if (
+                st.session_state.get(power_entry_widget_key)
+                not in selected_power_panels
+            ):
+                st.session_state[power_entry_widget_key] = saved_power_entry
+            power_entry_panel_id = st.selectbox(
+                "Pannello di ingresso elettrico",
+                options=selected_power_panels,
+                key=power_entry_widget_key,
+            )
+            st.button(
+                "Scegli ingresso elettrico dal layout",
+                icon=":material/ads_click:",
+                on_click=arm_power_entry_selection,
+                args=(
+                    power_entry_widget_key,
+                    power_segment_id,
+                    list(selected_power_panels),
+                ),
+                key=f"select_power_entry_{profile_widget_key}_{power_widget_suffix}",
+            )
+            if (
+                st.session_state[interaction_mode_key] == "select_power_entry"
+                and st.session_state.get(pending_power_entry_segment_key)
+                == power_segment_id
+            ):
+                st.info("Clicca un pannello appartenente al segmento elettrico.")
+        else:
+            power_entry_panel_id = None
+            st.info("Seleziona prima i pannelli del segmento elettrico.")
+
+        if st.button(
+            "Salva segmento di alimentazione",
+            key=f"save_power_segment_{profile_widget_key}",
+            disabled=(
+                not source_point_id
+                or not selected_power_panels
+                or power_entry_panel_id is None
+            ),
+        ):
+            try:
+                ordered_power_panel_ids = order_network_panels(
+                    panel_layout,
+                    selected_power_panels,
+                    selected_power_preset,
+                    power_entry_panel_id,
+                )
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                remaining_power_segments = (
+                    [
+                        segment
+                        for segment in existing_power_segments
+                        if segment["id"] != editing_power_segment["id"]
+                    ]
+                    if editing_power_segment
+                    else list(existing_power_segments)
+                )
+                if any(
+                    segment["id"].casefold() == power_segment_id.casefold()
+                    for segment in remaining_power_segments
+                ):
+                    st.error(
+                        f"Il segmento elettrico '{power_segment_id}' esiste già."
+                    )
+                else:
+                    wiring_plan["power_segments"] = [
+                        *remaining_power_segments,
+                        {
+                            "id": power_segment_id,
+                            "source_point_id": source_point_id,
+                            "preset": selected_power_preset,
+                            "entry_panel_id": power_entry_panel_id,
+                            "panel_ids": ordered_power_panel_ids,
+                        },
+                    ]
+                    try:
+                        validated_power_plan = validate_wiring_plan(wiring_plan)
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.session_state[wiring_state_key] = validated_power_plan
+                        st.rerun()
+
+        if existing_power_segments:
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Segmento": segment["id"],
+                            "Sorgente": segment["source_point_id"],
+                            "Ingresso": segment["entry_panel_id"],
+                            "Preset": NETWORK_ROUTE_PRESETS[segment["preset"]][
+                                "label"
+                            ],
+                            "Ordine pannelli": " → ".join(segment["panel_ids"]),
+                        }
+                        for segment in existing_power_segments
+                    ]
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+            power_segment_to_remove = st.selectbox(
+                "Segmento elettrico da eliminare",
+                options=[segment["id"] for segment in existing_power_segments],
+                key=f"remove_power_segment_select_{profile_widget_key}",
+            )
+            if st.button(
+                "Elimina segmento elettrico",
+                key=f"remove_power_segment_{profile_widget_key}",
+            ):
+                wiring_plan["power_segments"] = [
+                    segment
+                    for segment in existing_power_segments
+                    if segment["id"] != power_segment_to_remove
+                ]
+                st.session_state[wiring_state_key] = validate_wiring_plan(
+                    wiring_plan
+                )
+                st.rerun()
+        else:
+            st.caption("Nessun segmento di alimentazione configurato.")
+
+    for points_section, point_kind, label in (
+        (network_points_section, "network", "rete"),
+        (power_points_section, "power", "corrente"),
+    ):
+        with points_section.expander(
+            f"Gestisci punti e percorsi {label}",
+            icon=":material/edit:",
+        ):
+            active_points = [
+                point
+                for point in wiring_plan["points"]
+                if point["kind"] == point_kind
+            ]
+            if active_points:
+                point_options = [point["id"] for point in active_points]
+                remove_point_key = (
+                    f"wiring_remove_point_{profile_widget_key}_{point_kind}"
+                )
+                if st.session_state.get(remove_point_key) not in point_options:
+                    st.session_state[remove_point_key] = point_options[0]
+                point_id_to_remove = st.selectbox(
+                    "Punto da rimuovere",
+                    options=point_options,
+                    key=remove_point_key,
+                )
+                if st.button(
+                    "Rimuovi punto",
+                    key=f"remove_point_{profile_widget_key}_{point_kind}",
+                ):
+                    dependent_routes = [
+                        route["id"]
+                        for route in wiring_plan["routes"]
+                        if (
+                            route["kind"] == point_kind
+                            and point_id_to_remove
+                            in (route["start_point_id"], route["end_point_id"])
+                        )
+                    ]
+                    dependent_power_segments = [
+                        segment["id"]
+                        for segment in wiring_plan["power_segments"]
+                        if segment["source_point_id"] == point_id_to_remove
+                    ]
+                    dependencies = [*dependent_routes, *dependent_power_segments]
+                    if dependencies:
+                        st.error(
+                            "Rimuovi prima i collegamenti che usano il punto: "
+                            + ", ".join(dependencies)
+                        )
+                    else:
+                        wiring_plan["points"] = [
+                            point
+                            for point in wiring_plan["points"]
+                            if point["id"] != point_id_to_remove
+                        ]
+                        st.session_state[wiring_state_key] = wiring_plan
+            else:
+                st.caption(f"Nessun punto di {label} inserito.")
+
+            active_routes = [
+                route
+                for route in wiring_plan["routes"]
+                if route["kind"] == point_kind
+            ]
+            if active_routes:
+                route_options = [route["id"] for route in active_routes]
+                remove_route_key = (
+                    f"wiring_remove_route_{profile_widget_key}_{point_kind}"
+                )
+                if st.session_state.get(remove_route_key) not in route_options:
+                    st.session_state[remove_route_key] = route_options[0]
+                route_id_to_remove = st.selectbox(
+                    "Percorso da rimuovere",
+                    options=route_options,
+                    key=remove_route_key,
+                )
+                if st.button(
+                    "Rimuovi percorso",
+                    key=f"remove_route_{profile_widget_key}_{point_kind}",
+                ):
+                    wiring_plan["routes"] = [
+                        route
+                        for route in wiring_plan["routes"]
+                        if not (
+                            route["kind"] == point_kind
+                            and route["id"] == route_id_to_remove
+                        )
+                    ]
+                    st.session_state[wiring_state_key] = wiring_plan
+            else:
+                st.caption("Nessun percorso cavo inserito.")
+
+    panel_by_id = {str(panel["id"]): panel for panel in panel_layout}
+    point_by_id = {point["id"]: point for point in wiring_plan["points"]}
+    panel_segment_details = {}
+    network_paths = []
+    power_paths = []
+    for segment in wiring_plan["network_segments"]:
+        visible_panel_ids = [
+            panel_id
+            for panel_id in segment["panel_ids"]
+            if panel_id in panel_by_id
+        ]
+        for step, panel_id in enumerate(visible_panel_ids, start=1):
+            entry_note = " IN" if panel_id == segment["entry_panel_id"] else ""
+            panel_segment_details.setdefault(panel_id, []).append(
+                f"{segment['id']} {step}/{len(visible_panel_ids)}{entry_note}"
+            )
+        segment_ports = [
+            assignment
+            for assignment in wiring_plan["port_assignments"]
+            if assignment["segment_id"] == segment["id"]
+        ]
+        if not segment_ports or not visible_panel_ids:
+            continue
+        path_points = []
+        for panel_id in visible_panel_ids:
+            panel = panel_by_id[panel_id]
+            path_points.append(
+                {
+                    "x": (panel["column"] - 0.5) / panels_base,
+                    "y": (panel["row"] - 0.5) / panels_height,
+                }
+            )
+        for assignment in segment_ports:
+            network_paths.append(
+                {
+                    "segment_id": segment["id"],
+                    "role": assignment["role"],
+                    "port": assignment["port"],
+                    "port_label": (
+                        f"{'ETH' if assignment.get('port_type', 'ethernet') == 'ethernet' else 'OPT'} "
+                        f"{assignment['port']}"
+                    ),
+                    "points": path_points,
+                }
+            )
+
+    for segment in wiring_plan["power_segments"]:
+        visible_panel_ids = [
+            panel_id
+            for panel_id in segment["panel_ids"]
+            if panel_id in panel_by_id
+        ]
+        for step, panel_id in enumerate(visible_panel_ids, start=1):
+            entry_note = " IN" if panel_id == segment["entry_panel_id"] else ""
+            panel_segment_details.setdefault(panel_id, []).append(
+                f"{segment['id']} {step}/{len(visible_panel_ids)}{entry_note}"
+            )
+        source_point = point_by_id[segment["source_point_id"]]
+        if not visible_panel_ids:
+            continue
+        path_points = [
+            {"x": source_point["x"], "y": source_point["y"]}
+        ]
+        for panel_id in visible_panel_ids:
+            panel = panel_by_id[panel_id]
+            path_points.append(
+                {
+                    "x": (panel["column"] - 0.5) / panels_base,
+                    "y": (panel["row"] - 0.5) / panels_height,
+                }
+            )
+        power_paths.append(
+            {
+                "segment_id": segment["id"],
+                "source_point_id": segment["source_point_id"],
+                "points": path_points,
+            }
+        )
+
+    canvas_mode = st.session_state[interaction_mode_key]
+    if canvas_mode == "view":
+        if network_action == "add_network":
+            canvas_mode = "add_network"
+        elif power_action == "add_power":
+            canvas_mode = "add_power"
+    canvas_data = {
+        "aria_label": (
+            f"Schema LED wall di {panels_base} colonne e {panels_height} righe"
+        ),
+        "wall_width_mm": int(panels_base * panel_width_mm),
+        "wall_height_mm": int(panels_height * panel_height_mm),
+        "panel_width_mm": int(panel_width_mm),
+        "panel_height_mm": int(panel_height_mm),
+        "display_width_px": int(panels_base * cell_width_px),
+        "display_height_px": int(panels_height * cell_height_px),
+        "panels": panel_layout,
+        "points": wiring_plan["points"],
+        "routes": wiring_plan["routes"],
+        "panel_segments": wiring_plan["panel_segments"],
+        "panel_segment_details": {
+            panel_id: " · ".join(segment_details)
+            for panel_id, segment_details in panel_segment_details.items()
+        },
+        "network_segments": wiring_plan["network_segments"],
+        "network_paths": network_paths,
+        "power_segments": wiring_plan["power_segments"],
+        "power_paths": power_paths,
+        "port_assignments": wiring_plan["port_assignments"],
+        "matrix_model": wiring_plan["matrix_model"],
+        "mode": canvas_mode,
+    }
+    with canvas_section:
+        canvas_result = render_wiring_canvas(
+            canvas_data,
+            key=f"wiring_canvas_{profile_widget_key}",
+        )
+    if canvas_result.canvas_click is not None:
+        click = canvas_result.canvas_click
+        interaction_mode = canvas_mode
+        if interaction_mode == "select_entry":
+            panel_id = find_panel_at(panel_layout, click["x"], click["y"])
+            allowed_panel_ids = st.session_state.get(pending_entry_panels_key, [])
+            if panel_id is None:
+                st.session_state[entry_notice_key] = (
+                    "warning",
+                    "Il punto selezionato non corrisponde a un pannello. Riprova.",
+                )
+            elif panel_id not in allowed_panel_ids:
+                st.session_state[entry_notice_key] = (
+                    "warning",
+                    f"Il pannello {panel_id} non appartiene al segmento selezionato.",
+                )
+            else:
+                st.session_state[pending_entry_selection_key] = panel_id
+                st.session_state[entry_notice_key] = (
+                    "success",
+                    f"Pannello d'ingresso selezionato: {panel_id}.",
+                )
+                st.session_state[interaction_mode_key] = "view"
+            st.rerun()
+        elif interaction_mode == "select_power_entry":
+            panel_id = find_panel_at(panel_layout, click["x"], click["y"])
+            allowed_panel_ids = st.session_state.get(
+                pending_power_entry_panels_key,
+                [],
+            )
+            if panel_id is None:
+                st.session_state[power_entry_notice_key] = (
+                    "warning",
+                    "Il punto selezionato non corrisponde a un pannello. Riprova.",
+                )
+            elif panel_id not in allowed_panel_ids:
+                st.session_state[power_entry_notice_key] = (
+                    "warning",
+                    f"Il pannello {panel_id} non appartiene al segmento elettrico.",
+                )
+            else:
+                st.session_state[pending_power_entry_selection_key] = panel_id
+                st.session_state[power_entry_notice_key] = (
+                    "success",
+                    f"Pannello d'ingresso elettrico selezionato: {panel_id}.",
+                )
+                st.session_state[interaction_mode_key] = "view"
+            st.rerun()
+        elif interaction_mode in {"add_power", "add_network"}:
+            kind = "power" if interaction_mode == "add_power" else "network"
+            prefix = "AC" if kind == "power" else "NET"
+            existing_ids = {point["id"] for point in wiring_plan["points"]}
+            suffix = 1
+            point_id = f"{prefix}-{suffix}"
+            while point_id in existing_ids:
+                suffix += 1
+                point_id = f"{prefix}-{suffix}"
+            wiring_plan["points"].append(
+                {
+                    "id": point_id,
+                    "kind": kind,
+                    "x": click["x"],
+                    "y": click["y"],
+                }
+            )
+        st.session_state[wiring_state_key] = validate_wiring_plan(wiring_plan)
+        st.rerun()
+
+    with preview_legend_section:
+        st.caption(
+            "Alimentazione: arancione · Rete M (Main/primaria): verde · "
+            "Rete B (backup): rosa. IN indica il pannello d'ingresso del segmento."
+        )
+
+    pdf_title = (
+        f"Schema LED wall - {selected_profile['name']}"
+        if selected_profile
+        else "Schema LED wall"
+    )
+    pdf_filename_base = selected_profile["name"] if selected_profile else "schema-led-wall"
+    pdf_filename = "".join(
+        character if character.isalnum() or character in "-_" else "-"
+        for character in pdf_filename_base
+    ).strip("-_") or "schema-led-wall"
+    with export_section:
+        st.subheader("Esporta PDF A4")
+        st.download_button(
+            "Scarica PDF del layout",
+            data=build_layout_pdf(canvas_data, title=f"Layout LED wall - {pdf_title}"),
+            file_name=f"{pdf_filename}-layout.pdf",
+            mime="application/pdf",
+            icon=":material/print:",
+            key=f"download_layout_pdf_{profile_widget_key}",
+        )
+        st.download_button(
+            "Scarica PDF dello schema cablaggi",
+            data=build_wiring_pdf(canvas_data, title=f"Cablaggi LED wall - {pdf_title}"),
+            file_name=f"{pdf_filename}-cablaggi.pdf",
+            mime="application/pdf",
+            icon=":material/picture_as_pdf:",
+            key=f"download_wiring_pdf_{profile_widget_key}",
+        )
+
+    with save_section:
+        st.subheader("Salvataggio schema")
+        if selected_profile:
+            if st.button(
+                "Salva schema di cablaggio nel progetto",
+                icon=":material/save:",
+                key=f"save_wiring_{profile_widget_key}",
+            ):
+                updated_profile = {
+                    **selected_profile,
+                    "panels_across": int(panels_base),
+                    "panels_down": int(panels_height),
+                    "width_mm": panel_width_mm,
+                    "height_mm": panel_height_mm,
+                    "pixel_pitch_mm": pixel_pitch,
+                    "max_absorption_w": max_absorption_per_panel_w,
+                    "wiring": validate_wiring_plan(wiring_plan),
+                }
+                try:
+                    update_panel_profile(
+                        selected_profile_index,
+                        updated_profile,
+                    )
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.session_state["panel_archive_notice"] = (
+                        "Schema di cablaggio e layout salvati nel progetto."
+                    )
+                    st.rerun()
+        else:
+            st.info(
+                "Per conservare lo schema di cablaggio, salva un profilo progetto "
+                "dalla barra laterale."
+            )
+
+with details_tab:
+    st.header("Dettaglio pannelli", icon=":material/table_chart:")
+    st.dataframe(
+        pd.DataFrame(panel_details),
+        width="stretch",
+        hide_index=True,
+    )

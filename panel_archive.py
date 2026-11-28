@@ -3,12 +3,16 @@ import math
 from pathlib import Path
 from typing import Any
 
+from wiring_plan import validate_wiring_plan
+
 
 PANEL_ARCHIVE_PATH = Path(__file__).with_name("panel_archive.json")
 _PROFILE_FIELDS = (
     "name",
     "manufacturer",
     "project",
+    "panels_across",
+    "panels_down",
     "width_mm",
     "height_mm",
     "pixel_pitch_mm",
@@ -25,6 +29,14 @@ def _validate_profile(profile: Any) -> dict[str, Any]:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Il campo '{field}' è obbligatorio.")
 
+    panel_counts = {
+        "panels_across": profile.get("panels_across", 4),
+        "panels_down": profile.get("panels_down", 3),
+    }
+    for field, value in panel_counts.items():
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError(f"Il campo '{field}' deve essere un intero maggiore di zero.")
+
     for field in ("width_mm", "height_mm", "pixel_pitch_mm", "max_absorption_w"):
         value = profile.get(field)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -32,7 +44,13 @@ def _validate_profile(profile: Any) -> dict[str, Any]:
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"Il campo '{field}' deve essere maggiore di zero.")
 
-    return {field: profile[field] for field in _PROFILE_FIELDS}
+    validated_profile = {
+        **{field: profile[field] for field in _PROFILE_FIELDS if field not in panel_counts},
+        **panel_counts,
+    }
+    if "wiring" in profile:
+        validated_profile["wiring"] = validate_wiring_plan(profile["wiring"])
+    return validated_profile
 
 
 def load_panel_archive(path: Path = PANEL_ARCHIVE_PATH) -> list[dict[str, Any]]:
@@ -43,30 +61,61 @@ def load_panel_archive(path: Path = PANEL_ARCHIVE_PATH) -> list[dict[str, Any]]:
     return [_validate_profile(profile) for profile in data]
 
 
+def _profile_key(profile: dict[str, Any]) -> tuple[str, str, str]:
+    return tuple(
+        profile[field].strip().casefold()
+        for field in ("name", "manufacturer", "project")
+    )
+
+
+def _write_panel_archive(archive: list[dict[str, Any]], path: Path) -> None:
+    path.write_text(
+        json.dumps(archive, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def save_panel_profile(
     profile: dict[str, Any], path: Path = PANEL_ARCHIVE_PATH
 ) -> list[dict[str, Any]]:
     """Aggiunge un profilo non duplicato e salva l'archivio JSON."""
     validated_profile = _validate_profile(profile)
     archive = load_panel_archive(path)
-
-    profile_key = tuple(
-        validated_profile[field].strip().casefold()
-        for field in ("name", "manufacturer", "project")
-    )
-    for saved_profile in archive:
-        saved_key = tuple(
-            saved_profile[field].strip().casefold()
-            for field in ("name", "manufacturer", "project")
-        )
-        if saved_key == profile_key:
-            raise ValueError("Questo pannello è già presente nell'archivio.")
+    if any(
+        _profile_key(saved_profile) == _profile_key(validated_profile)
+        for saved_profile in archive
+    ):
+        raise ValueError("Questo pannello è già presente nell'archivio.")
 
     archive.append(validated_profile)
-    path.write_text(
-        json.dumps(archive, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    _write_panel_archive(archive, path)
+    return archive
+
+
+def update_panel_profile(
+    index: int,
+    profile: dict[str, Any],
+    path: Path = PANEL_ARCHIVE_PATH,
+) -> list[dict[str, Any]]:
+    """Aggiorna un profilo salvato senza consentire identità duplicate."""
+    validated_profile = _validate_profile(profile)
+    archive = load_panel_archive(path)
+    if (
+        isinstance(index, bool)
+        or not isinstance(index, int)
+        or not 0 <= index < len(archive)
+    ):
+        raise ValueError("Il profilo selezionato non esiste più nell'archivio.")
+
+    for saved_index, saved_profile in enumerate(archive):
+        if (
+            saved_index != index
+            and _profile_key(saved_profile) == _profile_key(validated_profile)
+        ):
+            raise ValueError("Esiste già un pannello con questo nome, produttore e progetto.")
+
+    archive[index] = validated_profile
+    _write_panel_archive(archive, path)
     return archive
 
 

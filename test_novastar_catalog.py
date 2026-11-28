@@ -38,6 +38,25 @@ class NovastarCatalogTests(unittest.TestCase):
         self.assertTrue(novastar_products)
         self.assertTrue(all(item["model"].startswith("MCTRL") for item in novastar_products))
 
+    def test_catalog_exposes_ethernet_port_counts_for_matrix_configuration(self):
+        port_counts = {
+            product["model"]: product["ethernet_ports"]
+            for product in novastar_products
+        }
+
+        self.assertEqual(port_counts["MCTRL R5"], 8)
+        self.assertEqual(port_counts["MCTRL4K"], 16)
+        self.assertTrue(all(isinstance(count, int) and count > 0 for count in port_counts.values()))
+        optical_counts = {
+            product["model"]: product["optical_ports"]
+            for product in novastar_products
+        }
+        self.assertEqual(optical_counts["MCTRL R5"], 2)
+        self.assertEqual(port_counts["MCTRL R5"] + optical_counts["MCTRL R5"], 10)
+        self.assertTrue(
+            all(isinstance(count, int) and count >= 0 for count in optical_counts.values())
+        )
+
     def test_catalog_recommends_no_controller_above_loading_capacity(self):
         self.assertEqual(get_recommended_controller(7680, 7680), [])
 
