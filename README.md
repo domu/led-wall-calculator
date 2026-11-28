@@ -28,6 +28,7 @@ in `Settings` → `Appearance`.
 ## Deploy su Streamlit Community Cloud
 
 Collega questo repository GitHub a Streamlit Community Cloud e seleziona `led_calculator.py` come file principale.
+Il file `app.py` rimane come entrypoint compatibile per deployment Cloud già configurati su quel nome.
 Il catalogo mostrato è limitato ai prodotti MCTRL presenti nella categoria ufficiale NovaStar:
 https://www.novastar.tech/product/product.html?catid=2
 
