@@ -67,6 +67,15 @@ def _start_at_panel(panel_ids: list[str], entry_panel_id: str) -> list[str]:
     return panel_ids[entry_index:] + panel_ids[:entry_index]
 
 
+def order_selected_panels(
+    panel_ids: list[str],
+    entry_panel_id: str,
+) -> list[str]:
+    if len(panel_ids) != len(set(panel_ids)):
+        raise ValueError("Un pannello non può comparire più di una volta nel segmento.")
+    return _start_at_panel(panel_ids, entry_panel_id)
+
+
 NETWORK_ROUTE_PRESETS = {
     "horizontal_straight": {
         "label": "Lineare orizzontale",
@@ -191,6 +200,42 @@ def order_network_panels(
         if entry_panel_id is None
         else _start_at_panel(ordered_panel_ids, entry_panel_id)
     )
+
+
+def panel_center_path(
+    panel_layout: list[dict[str, Any]],
+    panel_ids: list[str],
+) -> list[dict[str, float]]:
+    if not panel_ids:
+        return []
+    panels_by_id = {str(panel["id"]): panel for panel in panel_layout}
+    missing_panels = [panel_id for panel_id in panel_ids if panel_id not in panels_by_id]
+    if missing_panels:
+        raise ValueError("Il percorso contiene pannelli non presenti nel layout.")
+    columns = max(panel["column"] for panel in panel_layout)
+    rows = max(panel["row"] for panel in panel_layout)
+    return [
+        {
+            "x": (panels_by_id[panel_id]["column"] - 0.5) / columns,
+            "y": (panels_by_id[panel_id]["row"] - 0.5) / rows,
+        }
+        for panel_id in panel_ids
+    ]
+
+
+def power_segment_path(
+    panel_layout: list[dict[str, Any]],
+    panel_ids: list[str],
+    source_point: dict[str, Any],
+) -> list[dict[str, float]]:
+    panel_path = panel_center_path(panel_layout, panel_ids)
+    source_coordinates = {
+        "x": float(source_point["x"]),
+        "y": float(source_point["y"]),
+    }
+    if panel_path and source_coordinates == panel_path[0]:
+        return panel_path
+    return [source_coordinates, *panel_path]
 
 
 def _validate_coordinate(value: Any, label: str) -> float:

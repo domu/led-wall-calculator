@@ -153,7 +153,7 @@ _WIRING_CANVAS = st.components.v2.component(
           ...route.waypoints,
           end,
         ].map(point => `${point.x * wallWidth},${point.y * wallHeight}`).join(" ")
-        const color = route.kind === "power" ? "#f97316" : "#38bdf8"
+        const color = route.kind === "power" ? "#dc2626" : "#38bdf8"
         svg.appendChild(element("polyline", {
           points: routePoints,
           fill: "none",
@@ -190,7 +190,7 @@ _WIRING_CANVAS = st.components.v2.component(
         svg.appendChild(element("polyline", {
           points: coordinates,
           fill: "none",
-          stroke: "#f97316",
+          stroke: "#dc2626",
           "stroke-width": 4 / scale,
           "stroke-linecap": "round",
           "stroke-linejoin": "round",
@@ -199,7 +199,7 @@ _WIRING_CANVAS = st.components.v2.component(
         }))
         const labelPoint = points[Math.floor(points.length / 2)]
         addText(svg, labelPoint.x * wallWidth, labelPoint.y * wallHeight, path.segment_id, {
-          fill: "#f97316",
+          fill: "#dc2626",
           stroke: "#ffffff",
           "stroke-width": 3 / scale,
           "paint-order": "stroke",
@@ -224,7 +224,7 @@ _WIRING_CANVAS = st.components.v2.component(
             data.display_width_px,
             data.display_height_px,
           )
-          const color = path.role === "M" ? "#34d399" : "#f472b6"
+          const color = "#38bdf8"
           const coordinates = points
             .map(point => `${point.x * wallWidth},${point.y * wallHeight}`)
             .join(" ")
@@ -239,12 +239,15 @@ _WIRING_CANVAS = st.components.v2.component(
             "pointer-events": "none",
           }))
           const labelPoint = points[Math.floor(points.length / 2)]
+          const pathLabel = path.port_label
+            ? `${data.matrix_model ?? "MCTRL"} · ${path.port_label} (${path.role}) → ${path.segment_id}`
+            : path.segment_id
           addText(
             svg,
             labelPoint.x * wallWidth,
             labelPoint.y * wallHeight
               + (path.role === "M" ? -labelSize : labelSize),
-            `${data.matrix_model ?? "MCTRL"} · ${path.port_label} (${path.role}) → ${path.segment_id}`,
+            pathLabel,
             {
               fill: color,
               stroke: "#ffffff",
@@ -260,7 +263,7 @@ _WIRING_CANVAS = st.components.v2.component(
       }
 
       for (const point of data.points) {
-        const color = point.kind === "power" ? "#f97316" : "#0284c7"
+        const color = point.kind === "power" ? "#dc2626" : "#38bdf8"
         const x = point.x * wallWidth
         const y = point.y * wallHeight
         svg.appendChild(element("circle", {

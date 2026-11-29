@@ -8,7 +8,10 @@ from wiring_plan import (
     empty_wiring_plan,
     next_network_segment_id,
     next_power_segment_id,
+    order_selected_panels,
     order_network_panels,
+    panel_center_path,
+    power_segment_path,
     validate_wiring_plan,
 )
 
@@ -162,6 +165,43 @@ class WiringPlanTests(unittest.TestCase):
                 "P1-2",
             ),
             ["P1-2", "P1-3", "P2-1", "P2-2", "P2-3", "P1-1"],
+        )
+
+    def test_preserves_selected_panel_sequence_from_entry_panel(self):
+        self.assertEqual(
+            order_selected_panels(
+                ["P2-2", "P1-1", "P2-1"],
+                "P1-1",
+            ),
+            ["P1-1", "P2-1", "P2-2"],
+        )
+
+    def test_builds_shared_panel_center_path_in_segment_order(self):
+        layout = build_panel_layout(2, 2, 500, 300, 250, 150, None)
+
+        self.assertEqual(
+            panel_center_path(layout, ["P2-1", "P2-2", "P1-2"]),
+            [
+                {"x": 0.25, "y": 0.75},
+                {"x": 0.75, "y": 0.75},
+                {"x": 0.75, "y": 0.25},
+            ],
+        )
+
+    def test_power_path_starts_at_source_without_repeating_entry_panel(self):
+        layout = build_panel_layout(2, 2, 500, 300, 250, 150, None)
+
+        self.assertEqual(
+            power_segment_path(
+                layout,
+                ["P2-1", "P2-2", "P1-2"],
+                {"x": 0.25, "y": 0.75},
+            ),
+            [
+                {"x": 0.25, "y": 0.75},
+                {"x": 0.75, "y": 0.75},
+                {"x": 0.75, "y": 0.25},
+            ],
         )
 
     def test_normalizes_entry_panel_as_first_panel_in_segment(self):
