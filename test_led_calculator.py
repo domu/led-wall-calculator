@@ -4,8 +4,12 @@ from streamlit.testing.v1 import AppTest
 
 
 class LEDCalculatorAppTests(unittest.TestCase):
-    def test_selecting_network_panels_keeps_the_app_rendering(self):
+    def test_manual_download_is_available_and_network_selection_keeps_rendering(self):
         app = AppTest.from_file("led_calculator.py").run()
+        self.assertIn(
+            "Scarica manuale utente (PDF)",
+            [widget.label for widget in app.get("download_button")],
+        )
         network_panels = next(
             widget
             for widget in app.multiselect

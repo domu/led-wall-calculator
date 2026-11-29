@@ -2,6 +2,15 @@
 
 Applicazione Streamlit per dimensionare un LED wall e consultare la configurazione delle matrici NovaStar della serie MCTRL.
 
+## Manuale utente
+
+La guida A4 è disponibile in [PDF](docs/manuale_utente.pdf). Per rigenerarla dopo
+aver aggiornato i contenuti, esegui:
+
+```powershell
+python docs/genera_manuale_utente.py
+```
+
 ## Avvio in locale
 
 ```powershell

@@ -1,5 +1,6 @@
 import json
 import time
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -315,6 +316,13 @@ with st.sidebar:
 
     st.markdown("---")
     st.caption(f"Versione applicazione: v{APP_VERSION}")
+    st.download_button(
+        "Scarica manuale utente (PDF)",
+        data=(Path(__file__).parent / "docs" / "manuale_utente.pdf").read_bytes(),
+        file_name="manuale_utente.pdf",
+        mime="application/pdf",
+        icon=":material/menu_book:",
+    )
     st.markdown(
         "[Davide Pedretti Biagioni - 2026](https://linktr.ee/davide.pedrettibiagioni)"
     )
