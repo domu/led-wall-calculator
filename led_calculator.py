@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
-from ui_text import render_footer, sizing_selector
+from ui_text import render_footer, sizing_selector, tr
 from access_portal import portal, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
@@ -441,193 +441,86 @@ if selected_profile:
         f"Progetto {selected_profile['project']}"
     )
 
-overview_tab, hardware_tab, layout_tab, details_tab = st.tabs(
-    ["Riepilogo", "Matrice", "Progetto", "Dettaglio"]
-)
-
-with overview_tab:
-    st.header("Dimensionamento LED wall", icon=":material/dashboard:")
-    with st.expander("Layout LED wall", expanded=True, icon=":material/visibility:"):
-        overview_zoom = st.slider("Zoom layout (%)", 50, 200, 100, 10, key="overview_zoom")
-        overview_scale = min(1100 / (panels_base * panel_width_mm), 560 / (panels_height * panel_height_mm)) * overview_zoom / 100
-        overview_cell_width_px = panel_width_mm * overview_scale
-        overview_cell_height_px = panel_height_mm * overview_scale
-        overview_wall_width_mm = int(panels_base * panel_width_mm)
-        overview_wall_height_mm = int(panels_height * panel_height_mm)
-        render_wiring_canvas(
-            {
-                "aria_label": (
-                    f"Layout LED wall di {panels_base} colonne "
-                    f"e {panels_height} righe"
-                ),
-                "wall_width_mm": overview_wall_width_mm,
-                "wall_height_mm": overview_wall_height_mm,
-                "panel_width_mm": int(panel_width_mm),
-                "panel_height_mm": int(panel_height_mm),
-                "display_width_px": int(panels_base * overview_cell_width_px),
-                "display_height_px": int(panels_height * overview_cell_height_px),
-                "panels": panel_layout,
-                "points": [],
-                "routes": [],
-                "panel_segment_details": {},
-                "network_paths": [],
-                "power_paths": [],
-                "matrix_model": None,
-                "mode": "view",
-            },
-            key="overview_wall_layout",
-        )
-
-    with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
-        wall_cols = st.columns(4)
-        wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
-        wall_cols[1].metric("Dimensioni", f"{wall_width_m:.2f} × {wall_height_m:.2f} m")
-        wall_cols[2].metric("Risoluzione", f"{total_width_px} × {total_height_px} px")
-        wall_cols[3].metric("Pixel totali", f"{total_pixels:,}")
-
-    with st.expander("Specifiche pannello", expanded=True, icon=":material/bar_chart:"):
-        panel_cols = st.columns(4)
-        panel_cols[0].metric("Dimensioni", f"{panel_width_mm} × {panel_height_mm} mm")
-        panel_cols[1].metric("Pixel pitch", f"{pixel_pitch:g} mm")
-        panel_cols[2].metric("Risoluzione pannello", f"{w_px} × {h_px} px")
-        panel_cols[3].metric("Pixel per pannello", f"{panel_pixels_total:,}")
-
-    with st.expander("Assorbimento elettrico massimo", expanded=True, icon=":material/analytics:"):
-        if total_max_absorption_w is not None:
-            power_cols = st.columns(3)
-            power_cols[0].metric(
-                "Per pannello", f"{max_absorption_per_panel_w:,.0f} W"
-            )
-            power_cols[1].metric("Numero pannelli", f"{panel_count}")
-            power_cols[2].metric(
-                "Totale stimato", f"{total_max_absorption_w:,.0f} W"
-            )
-            st.caption(
-                f"Equivalente a {total_max_absorption_w / 1000:,.2f} kW. "
-                "La stima non include controller, alimentatori o altri apparati."
-            )
-        else:
-            st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
-
-    with st.expander("Distanza di visione e geometria", expanded=True):
-        minimum, _ = viewing_distances(pixel_pitch)
-        cols = st.columns(3)
-        cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
-        cols[1].metric("Aspect ratio", f"{wall_width_m / wall_height_m:.3f}:1")
-        cols[2].metric("Distanza minima", f"{minimum:.2f} m")
-        st.caption("Stime indicative, dipendenti da contenuto e osservatore.")
-        weight = st.number_input("Peso per cabinet (kg; 0 = non noto)", min_value=0.0, value=0.0)
-        if weight:
-            st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
-
-    with st.expander("Consumi e costi energetici", expanded=True):
-        fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35, key="project_fraction")
-        hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
-        days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
-        tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28, key="project_tariff")
-        if total_max_absorption_w is not None:
-            kwh, cost = annual_energy(total_max_absorption_w, fraction / 100, hours, days, tariff)
-            cols = st.columns(2)
-            cols[0].metric("Consumo annuale stimato", f"{kwh:,.1f} kWh")
-            cols[1].metric("Costo annuale stimato", f"€ {cost:,.2f}")
-        else:
-            st.info("Inserisci la potenza massima del cabinet.")
-        st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
-
-
-with hardware_tab:
-    st.header("Configurazione matrice", icon=":material/settings:")
-    with st.container(border=True):
-        st.subheader("Riepilogo tecnico")
-        st.dataframe(
-            pd.DataFrame(summary_data),
-            width="stretch",
-            hide_index=True,
-        )
-
-    st.subheader("Matrici NovaStar MCTRL consigliate", icon=":material/build:")
-    if recommendations:
-        for controller in recommendations:
-            with st.container(border=True):
-                st.subheader(controller["model"])
-                st.badge(
-                    "NovaStar MCTRL",
-                    icon=":material/settings:",
-                    color="blue",
-                )
-                controller_cols = st.columns(3)
-                controller_cols[0].metric(
-                    "Risoluzione massima",
-                    f"{controller['max_resolution_width']} × "
-                    f"{controller['max_resolution_height']}",
-                )
-                controller_cols[1].metric(
-                    "Capacità massima",
-                    f"{controller['total_pixels']:,} px",
-                )
-                controller_cols[2].metric("Uscite", controller["ports"])
-                st.caption(controller["description"])
-                st.caption(controller["recommended_use"])
-                st.link_button(
-                    "Apri scheda ufficiale",
-                    controller["official_url"],
-                    icon=":material/description:",
-                )
-    else:
-        st.warning(
-            f"La risoluzione {total_width_px} × {total_height_px} px supera la capacità "
-            "dei controller MCTRL presenti nel catalogo.",
-            icon=":material/warning:",
-        )
-    st.caption(
-        "Dati hardware indicativi: verificare sempre le specifiche nel "
-        "[catalogo ufficiale NovaStar](https://www.novastar.tech)."
-    )
+layout_tab = st.container()
 
 with layout_tab:
-    st.header("Progetto LED wall", icon=":material/visibility:")
+    st.header(tr("project_title"), icon=":material/visibility:")
     st.caption("Configura la matrice, poi rete e alimentazione. Il disegno è sopra le tre schede operative.")
     preview_col = st.container()
     with preview_col:
-        st.subheader("Layout LED wall")
+        st.subheader(tr("layout"))
         save_toolbar = st.container()
-        save_panel = save_toolbar.popover("Salva progetto", icon=":material/save:")
+        save_panel = save_toolbar.popover(tr("save_project"), icon=":material/save:")
         save_section = save_panel.container()
         export_section = save_panel.container()
         canvas_section = preview_col.container(
             key="wall-layout-canvas",
         )
-        zoom_key = "wall_layout_zoom"
-        saved_zoom = st.session_state.get(zoom_key, 80)
-        if isinstance(saved_zoom, bool) or not isinstance(saved_zoom, int):
-            st.session_state[zoom_key] = 80
-        else:
-            st.session_state[zoom_key] = min(100, max(0, saved_zoom))
-        with preview_col.container(
-            horizontal=True,
-            horizontal_alignment="right",
-        ):
-            layout_zoom = st.number_input(
-                "Zoom schema (%)",
-                min_value=0,
-                max_value=100,
-                value=None,
-                step=10,
-                format="%03d",
-                width=160,
-                help="Usa i pulsanti meno e più per ridurre o aumentare lo zoom.",
-                key=zoom_key,
-            )
+        layout_zoom = st.slider(tr("zoom"), 50, 200, 100, 10, key="project_layout_zoom")
         preview_legend_section = preview_col.container()
-        st.caption("Usa le schede dei comandi per passare da matrice a rete e potenza.")
-        cell_width_px, cell_height_px = calculate_display_cell_size(
-            panel_width_mm,
-            panel_height_mm,
-            layout_zoom,
-        )
-    matrix_tab, network_tab, power_tab = st.tabs(
-        ["Matrice", "Rete", "Potenza"]
+        layout_scale = min(1100 / (panels_base * panel_width_mm), 560 / (panels_height * panel_height_mm)) * layout_zoom / 100
+        cell_width_px = panel_width_mm * layout_scale
+        cell_height_px = panel_height_mm * layout_scale
+    overview_tab, matrix_tab, network_tab, power_tab = st.tabs(
+        [tr("overview"), tr("matrix"), tr("network"), tr("power")]
     )
+    with overview_tab:
+        with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
+            wall_cols = st.columns(4)
+            wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
+            wall_cols[1].metric("Dimensioni", f"{wall_width_m:.2f} × {wall_height_m:.2f} m")
+            wall_cols[2].metric("Risoluzione", f"{total_width_px} × {total_height_px} px")
+            wall_cols[3].metric("Pixel totali", f"{total_pixels:,}")
+
+        with st.expander("Specifiche pannello", expanded=True, icon=":material/bar_chart:"):
+            panel_cols = st.columns(4)
+            panel_cols[0].metric("Dimensioni", f"{panel_width_mm} × {panel_height_mm} mm")
+            panel_cols[1].metric("Pixel pitch", f"{pixel_pitch:g} mm")
+            panel_cols[2].metric("Risoluzione pannello", f"{w_px} × {h_px} px")
+            panel_cols[3].metric("Pixel per pannello", f"{panel_pixels_total:,}")
+
+        with st.expander("Assorbimento elettrico massimo", expanded=True, icon=":material/analytics:"):
+            if total_max_absorption_w is not None:
+                power_cols = st.columns(3)
+                power_cols[0].metric(
+                    "Per pannello", f"{max_absorption_per_panel_w:,.0f} W"
+                )
+                power_cols[1].metric("Numero pannelli", f"{panel_count}")
+                power_cols[2].metric(
+                    "Totale stimato", f"{total_max_absorption_w:,.0f} W"
+                )
+                st.caption(
+                    f"Equivalente a {total_max_absorption_w / 1000:,.2f} kW. "
+                    "La stima non include controller, alimentatori o altri apparati."
+                )
+            else:
+                st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
+
+        with st.expander("Distanza di visione e geometria", expanded=True):
+            minimum, _ = viewing_distances(pixel_pitch)
+            cols = st.columns(3)
+            cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
+            cols[1].metric("Aspect ratio", f"{wall_width_m / wall_height_m:.3f}:1")
+            cols[2].metric("Distanza minima", f"{minimum:.2f} m")
+            st.caption("Stime indicative, dipendenti da contenuto e osservatore.")
+            weight = st.number_input("Peso per cabinet (kg; 0 = non noto)", min_value=0.0, value=0.0)
+            if weight:
+                st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
+
+        with st.expander("Consumi e costi energetici", expanded=True):
+            fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35, key="project_fraction")
+            hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
+            days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
+            tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28, key="project_tariff")
+            if total_max_absorption_w is not None:
+                kwh, cost = annual_energy(total_max_absorption_w, fraction / 100, hours, days, tariff)
+                cols = st.columns(2)
+                cols[0].metric("Consumo annuale stimato", f"{kwh:,.1f} kWh")
+                cols[1].metric("Costo annuale stimato", f"€ {cost:,.2f}")
+            else:
+                st.info("Inserisci la potenza massima del cabinet.")
+            st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
+
     matrix_controls = matrix_tab.container(border=True)
     network_controls = network_tab.container(border=True)
     power_controls = power_tab.container(border=True)
@@ -1905,7 +1798,58 @@ with layout_tab:
                 "dalla barra laterale."
             )
 
-with details_tab:
+
+
+with st.expander(tr('hardware_info'), expanded=False):
+    st.header("Configurazione matrice", icon=":material/settings:")
+    with st.container(border=True):
+        st.subheader("Riepilogo tecnico")
+        st.dataframe(
+            pd.DataFrame(summary_data),
+            width="stretch",
+            hide_index=True,
+        )
+
+    st.subheader("Matrici NovaStar MCTRL consigliate", icon=":material/build:")
+    if recommendations:
+        for controller in recommendations:
+            with st.container(border=True):
+                st.subheader(controller["model"])
+                st.badge(
+                    "NovaStar MCTRL",
+                    icon=":material/settings:",
+                    color="blue",
+                )
+                controller_cols = st.columns(3)
+                controller_cols[0].metric(
+                    "Risoluzione massima",
+                    f"{controller['max_resolution_width']} × "
+                    f"{controller['max_resolution_height']}",
+                )
+                controller_cols[1].metric(
+                    "Capacità massima",
+                    f"{controller['total_pixels']:,} px",
+                )
+                controller_cols[2].metric("Uscite", controller["ports"])
+                st.caption(controller["description"])
+                st.caption(controller["recommended_use"])
+                st.link_button(
+                    "Apri scheda ufficiale",
+                    controller["official_url"],
+                    icon=":material/description:",
+                )
+    else:
+        st.warning(
+            f"La risoluzione {total_width_px} × {total_height_px} px supera la capacità "
+            "dei controller MCTRL presenti nel catalogo.",
+            icon=":material/warning:",
+        )
+    st.caption(
+        "Dati hardware indicativi: verificare sempre le specifiche nel "
+        "[catalogo ufficiale NovaStar](https://www.novastar.tech)."
+    )
+
+with st.expander(tr('panel_details'), expanded=False):
     st.header("Dettaglio pannelli", icon=":material/table_chart:")
     st.dataframe(
         pd.DataFrame(panel_details),
