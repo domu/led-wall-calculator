@@ -81,7 +81,7 @@ with st.sidebar:
         p = PRODUCTS.get(st.session_state.get("project_catalog"))
         if p:
             st.session_state["project_profile"] = -1
-            for k, v in {"panel_width_profile_-1":p["width"], "panel_height_profile_-1":p["height"], "panel_pitch_profile_-1":p["pitch"], "native_enabled_profile_-1":False, "project_environment":p["environment"], "project_maintenance":"Da definire"}.items():
+            for k, v in {"panel_width_profile_-1":p["width"], "panel_height_profile_-1":p["height"], "panel_pitch_profile_-1":p["pitch"], "native_enabled_profile_-1":False, "project_environment":p["environment"], "project_maintenance":p["maintenance"]}.items():
                 st.session_state[k] = v
     st.selectbox("Prodotto a catalogo", ["Manuale", *PRODUCTS], key="project_catalog", on_change=apply_catalog_product)
     environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="project_environment")
