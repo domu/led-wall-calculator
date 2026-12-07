@@ -75,15 +75,32 @@ def pricing_value(key, default=None):
 def pricing_settings(user, product_code=None):
     if not pricing_admin(user):
         return
+    from novastar_catalog import novastar_products
+
+    def price_input(container, label, key, default=0.0):
+        widget_key = "_price_widget_" + key
+        if widget_key not in st.session_state:
+            st.session_state[widget_key] = float(pricing_value(key, default))
+        def update():
+            st.session_state[key] = st.session_state[widget_key]
+        container.number_input(label, min_value=0.0, step=1.0, key=widget_key, on_change=update)
+
     with st.sidebar.expander("Configurazione commerciale"):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         if product_code in PRODUCTS:
-            product = PRODUCTS[product_code]
-            st.number_input(f"Costo acquisto {product_code} (€/m²)", min_value=0.0, value=float(pricing_value("cost_m2_" + product_code, product["cost_m2"])), step=1.0, key="cost_m2_" + product_code)
+            st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
         else:
-            st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
-        st.number_input("Ricarico (%)", min_value=0.0, value=float(pricing_value("pricing_markup")), step=1.0, key="pricing_markup")
-        st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
+            price_input(st, "Costo acquisto cabinet (€)", "pricing_cost")
+        price_input(st, "Ricarico (%)", "pricing_markup", 30.0)
+        price_input(st, "Ricarico matrici (%)", "pricing_matrix_markup", 30.0)
+    with st.sidebar.expander("Gestione listino"):
+        st.caption("Prezzi di acquisto, IVA esclusa. Modifiche valide per questa sessione.")
+        st.markdown("**Prodotti LED (€/m²)**")
+        for code, product in PRODUCTS.items():
+            price_input(st, code, "cost_m2_" + code, product["cost_m2"])
+        st.markdown("**Matrici NovaStar (€)**")
+        for model in dict.fromkeys([p["model"] for p in novastar_products] + ["MCTRL1000"]):
+            price_input(st, model, "matrix_cost_" + model, matrix_base_cost(model))
 
 
 def matrix_base_cost(model):
