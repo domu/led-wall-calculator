@@ -5,6 +5,7 @@ import hmac
 import logging
 import time
 import streamlit as st
+from ui_text import tr, render_footer
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 
 log = logging.getLogger("ledwall.access")
@@ -40,7 +41,7 @@ def monitor_comparison(width, height):
     parts.append('<text x="30" y="382" fill="#e2e8f0" font-size="13">Stessa scala · allineamento alla base · area visibile</text></svg>')
     st.image("".join(parts))
     st.metric("Diagonale equivalente LED wall", f"{math.hypot(width,height)/.0254:.1f} pollici")
-    st.dataframe([{"Monitor":f'{d}"', "Larghezza (m)":round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
+    st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
 
 
 def commercial():
@@ -50,9 +51,9 @@ def commercial():
         if key not in st.session_state:
             st.session_state[key] = value
     a, b = st.columns(2)
-    width = a.number_input("Larghezza desiderata (m)", min_value=0.1, value=4.0, key="pub_w")
+    width = a.number_input(tr("target_length"), min_value=0.1, value=4.0, key="pub_w")
     height = b.number_input("Altezza desiderata (m)", min_value=0.1, value=2.5, key="pub_h")
-    cw = a.number_input("Larghezza cabinet (mm)", min_value=1, value=500, key="pub_cw")
+    cw = a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
     ch = b.number_input("Altezza cabinet (mm)", min_value=1, value=500, key="pub_ch")
     pitch = st.number_input("Pitch nominale (mm)", min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
     mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], format_func=lambda m: {"nearest":"Più vicino","within":"Entro misura","cover":"Copertura"}[m], key="pub_mode")
@@ -122,6 +123,7 @@ def portal():
             st.rerun()
     if area.startswith("Commerciale"):
         commercial()
+        render_footer()
         st.stop()
     if google_user:
         if st.session_state.get("google_audit_user") != google_user["username"]:
@@ -131,6 +133,7 @@ def portal():
         return google_user
     if google_logged_in:
         st.error("Account Google non autorizzato o email non verificata.")
+        render_footer()
         st.stop()
     try:
         accounts = st.secrets.get("engineering_accounts", {})
@@ -152,6 +155,7 @@ def portal():
         st.caption("Accesso Google in attesa di configurazione.")
     if not accounts:
         st.warning("Accesso non configurato. Contattare l'amministratore.")
+        render_footer()
         st.stop()
     with st.form("engineering_login"):
         username = st.text_input("Utente")
@@ -170,4 +174,5 @@ def portal():
             st.session_state["portal_retry"] = now + 5
             log.warning("engineering login failed")
             st.error("Credenziali non valide.")
+    render_footer()
     st.stop()
