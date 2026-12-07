@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
+from access_portal import portal, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -42,6 +43,8 @@ st.set_page_config(
     page_icon=":material/dashboard:",
     layout="wide",
 )
+
+engineering_user = portal()
 
 if "wall_wiring_manual" not in st.session_state:
     st.session_state["wall_wiring_manual"] = empty_wiring_plan()
@@ -1852,14 +1855,18 @@ with layout_tab:
     pdf_filename = f"{pdf_filename}-{time.time_ns()}"
     with export_section:
         st.subheader("Esporta schema completo in PDF")
-        st.download_button(
-            "Scarica PDF (layout e schemi)",
-            data=build_project_pdf(canvas_data, title=pdf_title),
-            file_name=f"{pdf_filename}.pdf",
-            mime="application/pdf",
-            icon=":material/picture_as_pdf:",
-            key=f"download_project_pdf_{profile_widget_key}",
-        )
+        if engineering_user["pdf"]:
+            st.download_button(
+                "Scarica PDF (layout e schemi)",
+                data=build_project_pdf(canvas_data, title=pdf_title),
+                file_name=f"{pdf_filename}.pdf",
+                mime="application/pdf",
+                icon=":material/picture_as_pdf:",
+                key=f"download_project_pdf_{profile_widget_key}",
+                on_click=lambda: log.info("pdf download user=%s", engineering_user["username"]),
+            )
+        else:
+            st.info("Download PDF riservato agli utenti con permesso di esportazione.")
 
     with save_section:
         st.subheader("Salvataggio schema")
