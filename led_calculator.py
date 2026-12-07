@@ -6,7 +6,8 @@ import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
-from access_portal import portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
+from led_products import PRODUCTS, MAINTENANCE, matching_product
+from access_portal import cabinet_cost, portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -51,6 +52,8 @@ transfer = st.session_state.pop("commercial_transfer", None)
 if transfer:
     st.session_state["project_import"] = transfer
     st.session_state["project_profile"] = -1
+    st.session_state["project_environment"] = transfer.get("environment", "Indoor")
+    st.session_state["project_maintenance"] = transfer.get("maintenance", "Da definire")
     for name, value in {
         "panel_width": transfer["cw"], "panel_height": transfer["ch"],
         "panel_pitch": transfer["pitch"], "panel_absorption": transfer["power"],
@@ -74,6 +77,15 @@ with st.sidebar:
     st.title("Specifiche pannello", icon=":material/tune:")
     st.caption("Cambia tema dal menu in alto a destra → Settings → Appearance.")
 
+    def apply_catalog_product():
+        p = PRODUCTS.get(st.session_state.get("project_catalog"))
+        if p:
+            st.session_state["project_profile"] = -1
+            for k, v in {"panel_width_profile_-1":p["width"], "panel_height_profile_-1":p["height"], "panel_pitch_profile_-1":p["pitch"], "native_enabled_profile_-1":False, "project_environment":p["environment"], "project_maintenance":"Da definire"}.items():
+                st.session_state[k] = v
+    st.selectbox("Prodotto a catalogo", ["Manuale", *PRODUCTS], key="project_catalog", on_change=apply_catalog_product)
+    environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="project_environment")
+    maintenance = st.selectbox("Manutenzione", MAINTENANCE, key="project_maintenance")
     profile_options = [-1, *range(len(panel_archive))]
 
     def format_profile_option(index: int) -> str:
@@ -465,7 +477,9 @@ with layout_tab:
         [tr("overview"), tr("matrix"), tr("network"), tr("power")]
     )
     with overview_tab:
-        render_sale_price(engineering_user, panel_count)
+        product_code = matching_product(panel_width_mm, panel_height_mm, pixel_pitch, environment)
+        st.caption(f"Ambiente: {environment} · Manutenzione: {maintenance}")
+        render_sale_price(engineering_user, panel_count, product_code)
         with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
             wall_cols = st.columns(4)
             wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
@@ -1737,7 +1751,7 @@ with layout_tab:
         if engineering_user["pdf"]:
             st.download_button(
                 "Scarica PDF (layout e schemi)",
-                data=build_project_pdf(canvas_data, title="Schema LED wall"),
+                data=build_project_pdf(canvas_data, title=f"Schema LED wall - {environment} - {maintenance}"),
                 file_name="schema-led-wall.pdf",
                 mime="application/pdf",
                 icon=":material/picture_as_pdf:",
@@ -1765,13 +1779,13 @@ with layout_tab:
             from decimal import Decimal, ROUND_HALF_UP
             def sale_amount(cost, markup):
                 return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            cabinet_sale = sale_amount(pricing_value("pricing_cost"), pricing_value("pricing_markup"))
+            cabinet_sale = sale_amount(cabinet_cost(product_code), pricing_value("pricing_markup"))
             matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
             total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price))
             st.metric("Totale preventivo (IVA esclusa)", f"€ {total_sale:,.2f}")
             if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
-                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price), file_name="preventivo-led-wall.pdf", mime="application/pdf")
+                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name="preventivo-led-wall.pdf", mime="application/pdf")
             else:
                 st.caption("Compila ragione sociale e prezzi dei componenti per esportare il preventivo.")
 
