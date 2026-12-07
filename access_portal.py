@@ -93,8 +93,11 @@ def pricing_settings(user, product_code=None, container=None):
                 st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
             else:
                 price_input(st, "Costo acquisto cabinet (€)", "pricing_cost")
-        elif product_code in PRODUCTS:
-            st.caption(product_code)
+        else:
+            st.metric("Costo acquisto cabinet (€)", f"€ {cabinet_cost(product_code):,.2f}")
+            if product_code in PRODUCTS:
+                st.caption(product_code)
+                st.metric("Costo acquisto al m²", f"€ {pricing_value('cost_m2_' + product_code, PRODUCTS[product_code]['cost_m2']):,.2f}")
         price_input(st, "Ricarico (%)", "pricing_markup", 30.0)
         price_input(st, "Ricarico matrici (%)", "pricing_matrix_markup", 30.0)
     if not pricing_admin(user):
