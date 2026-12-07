@@ -7,7 +7,7 @@ import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
 from led_products import PRODUCTS, MAINTENANCE, matching_product
-from access_portal import cabinet_cost, portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
+from access_portal import cabinet_cost, matrix_base_cost, portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -1772,7 +1772,7 @@ with layout_tab:
             spare_price = st.number_input("Spare part - importo vendita (€)", min_value=0.0, key="quote_spare_price")
             notes = st.text_area("Note", key="quote_notes")
             model = matrix_model_for_usage
-            matrix_cost = pricing_value(f"matrix_cost_{model}") if model else 0.0
+            matrix_cost = pricing_value(f"matrix_cost_{model}", matrix_base_cost(model)) if model else 0.0
             if model and pricing_admin(engineering_user):
                 with st.expander("Costo matrice (riservato admin)"):
                     matrix_cost = st.number_input(f"Costo acquisto {model} (€)", min_value=0.0, value=float(matrix_cost), key=f"matrix_cost_{model}")
