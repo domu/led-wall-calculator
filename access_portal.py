@@ -117,7 +117,7 @@ def commercial(user=None):
     def apply_product():
         p = PRODUCTS.get(st.session_state.get("pub_product"))
         if p:
-            for k, v in {"pub_cw":p["width"], "pub_ch":p["height"], "pub_pitch":p["pitch"], "pub_environment":p["environment"], "pub_maintenance":"Da definire", "pub_native":False}.items():
+            for k, v in {"pub_cw":p["width"], "pub_ch":p["height"], "pub_pitch":p["pitch"], "pub_environment":p["environment"], "pub_maintenance":p["maintenance"], "pub_native":False}.items():
                 st.session_state[k] = v
     st.selectbox("Prodotto LED", ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
     environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="pub_environment")
