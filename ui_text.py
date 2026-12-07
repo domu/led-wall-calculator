@@ -41,9 +41,10 @@ STRINGS["sq"] = {"overview":"Përmbledhje","matrix":"Kontrolluesi","network":"Rr
 
 
 def language_selector():
-    st.sidebar.selectbox("Lingua / Language", ["it", "en", "fr", "de", "es", "sq"],
+    _, language_col = st.columns([5, 1])
+    language_col.selectbox("Lingua / Language", ["it", "en", "fr", "de", "es", "sq"],
                          format_func=lambda v: {"it":"Italiano","en":"English","fr":"Français","de":"Deutsch","es":"Español","sq":"Shqip"}[v],
-                         key="ui_language")
+                         key="ui_language", label_visibility="collapsed")
 
 
 def tr(key, language=None):
@@ -64,3 +65,137 @@ def sizing_selector(key, language=None):
                         help=help_text)
     st.caption(tr("sizing_" + mode + "_help", language))
     return mode
+
+
+_UI_LABELS = {
+  "Altezza desiderata (m)": [
+    "Desired height (m)",
+    "Hauteur souhaitée (m)",
+    "Gewünschte Höhe (m)",
+    "Altura deseada (m)",
+    "Lartësia e dëshiruar (m)"
+  ],
+  "Ambiente": [
+    "Environment",
+    "Environnement",
+    "Umgebung",
+    "Entorno",
+    "Mjedisi"
+  ],
+  "Manutenzione": [
+    "Maintenance",
+    "Maintenance",
+    "Wartung",
+    "Mantenimiento",
+    "Mirëmbajtja"
+  ],
+  "Prodotto LED": [
+    "LED product",
+    "Produit LED",
+    "LED-Produkt",
+    "Producto LED",
+    "Produkti LED"
+  ],
+  "Prodotto a catalogo": [
+    "Catalog product",
+    "Produit du catalogue",
+    "Katalogprodukt",
+    "Producto de catálogo",
+    "Produkti i katalogut"
+  ],
+  "Pitch nominale (mm)": [
+    "Nominal pitch (mm)",
+    "Pas nominal (mm)",
+    "Nomineller Pixelabstand (mm)",
+    "Paso nominal (mm)",
+    "Hapi nominal (mm)"
+  ],
+  "Configurazione commerciale": [
+    "Sales settings",
+    "Configuration commerciale",
+    "Vertriebseinstellungen",
+    "Configuración comercial",
+    "Konfigurimi tregtar"
+  ],
+  "Gestione listino": [
+    "Price list management",
+    "Gestion des tarifs",
+    "Preislistenverwaltung",
+    "Gestión de tarifas",
+    "Menaxhimi i çmimeve"
+  ],
+  "Ricarico (%)": [
+    "Markup (%)",
+    "Majoration (%)",
+    "Aufschlag (%)",
+    "Recargo (%)",
+    "Shtesa (%)"
+  ],
+  "Ricarico matrici (%)": [
+    "Controller markup (%)",
+    "Majoration contrôleurs (%)",
+    "Controller-Aufschlag (%)",
+    "Recargo controladores (%)",
+    "Shtesa e kontrolluesve (%)"
+  ],
+  "Costo acquisto cabinet (€)": [
+    "Cabinet purchase cost (€)",
+    "Coût d'achat du cabinet (€)",
+    "Cabinet-Einkaufspreis (€)",
+    "Coste de compra del gabinete (€)",
+    "Kostoja e blerjes së kabinetit (€)"
+  ],
+  "Specifiche pannello": [
+    "Panel specifications",
+    "Caractéristiques du panneau",
+    "Panelspezifikationen",
+    "Especificaciones del panel",
+    "Specifikimet e panelit"
+  ],
+  "Potenza massima cabinet (W)": [
+    "Maximum cabinet power (W)",
+    "Puissance maximale du cabinet (W)",
+    "Maximale Cabinet-Leistung (W)",
+    "Potencia máxima del gabinete (W)",
+    "Fuqia maksimale e kabinetit (W)"
+  ],
+  "Ore giornaliere": [
+    "Daily hours",
+    "Heures quotidiennes",
+    "Stunden pro Tag",
+    "Horas diarias",
+    "Orët ditore"
+  ],
+  "Tariffa €/kWh": [
+    "Rate €/kWh",
+    "Tarif €/kWh",
+    "Tarif €/kWh",
+    "Tarifa €/kWh",
+    "Tarifa €/kWh"
+  ],
+  "Salva preventivo": [
+    "Save quotation",
+    "Enregistrer le devis",
+    "Angebot speichern",
+    "Guardar presupuesto",
+    "Ruaj ofertën"
+  ],
+  "Scarica archivio JSON": [
+    "Download JSON archive",
+    "Télécharger l'archive JSON",
+    "JSON-Archiv herunterladen",
+    "Descargar archivo JSON",
+    "Shkarko arkivin JSON"
+  ],
+  "Scarica manuale utente (PDF)": [
+    "Download user guide (PDF)",
+    "Télécharger le manuel (PDF)",
+    "Benutzerhandbuch herunterladen (PDF)",
+    "Descargar manual (PDF)",
+    "Shkarko manualin (PDF)"
+  ]
+}
+for _label, _values in _UI_LABELS.items():
+    STRINGS['it'][_label] = _label
+    for _lang, _value in zip(('en','fr','de','es','sq'), _values):
+        STRINGS[_lang][_label] = _value
