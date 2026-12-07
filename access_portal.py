@@ -1,5 +1,6 @@
 """Server-side access gate and public calculator."""
 import math
+from led_products import PRODUCTS, MAINTENANCE, matching_product
 import hashlib
 import hmac
 import logging
@@ -79,10 +80,14 @@ def pricing_settings(user):
         st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
 
 
-def render_sale_price(user, count):
+def cabinet_cost(product):
+    return pricing_value("cost_" + product, PRODUCTS[product]["cost"]) if product else pricing_value("pricing_cost")
+
+
+def render_sale_price(user, count, product=None):
     if not pricing_view(user):
         return
-    cost = pricing_value("pricing_cost")
+    cost = cabinet_cost(product)
     markup = pricing_value("pricing_markup")
     if cost <= 0:
         return
@@ -98,6 +103,14 @@ def commercial(user=None):
     for key, value in st.session_state.get("commercial_inputs", {}).items():
         if key not in st.session_state:
             st.session_state[key] = value
+    def apply_product():
+        p = PRODUCTS.get(st.session_state.get("pub_product"))
+        if p:
+            for k, v in {"pub_cw":p["width"], "pub_ch":p["height"], "pub_pitch":p["pitch"], "pub_environment":p["environment"], "pub_maintenance":"Da definire", "pub_native":False}.items():
+                st.session_state[k] = v
+    st.selectbox("Prodotto LED", ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
+    environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="pub_environment")
+    maintenance = st.selectbox("Manutenzione", MAINTENANCE, key="pub_maintenance")
     a, b = st.columns(2)
     width = a.number_input(tr("target_length"), min_value=0.1, value=4.0, key="pub_w")
     height = b.number_input("Altezza desiderata (m)", min_value=0.1, value=2.5, key="pub_h")
@@ -131,10 +144,11 @@ def commercial(user=None):
         tariff = st.number_input("Tariffa €/kWh", min_value=0.0, value=0.28, key="pub_tariff")
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
         st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
-    render_sale_price(user, nx*ny)
+    product = matching_product(cw, ch, pitch, environment)
+    render_sale_price(user, nx*ny, product)
     monitor_comparison(nx*cw/1000, ny*ch/1000)
     st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
-    st.session_state["commercial_transfer"] = dict(width=width,height=height,cw=cw,ch=ch,pitch=pitch,nx=nx,ny=ny,px=px,py=py,native=native,power=power,mode=mode,fraction=st.session_state.get("pub_fraction",35),hours=st.session_state.get("pub_hours",12.0),tariff=st.session_state.get("pub_tariff",.28))
+    st.session_state["commercial_transfer"] = dict(environment=environment,maintenance=maintenance,width=width,height=height,cw=cw,ch=ch,pitch=pitch,nx=nx,ny=ny,px=px,py=py,native=native,power=power,mode=mode,fraction=st.session_state.get("pub_fraction",35),hours=st.session_state.get("pub_hours",12.0),tariff=st.session_state.get("pub_tariff",.28))
     def go_project():
         st.session_state["portal_area"] = "Progetto · riservata"
     st.button("Continua nell’area progetto", on_click=go_project, type="primary")
