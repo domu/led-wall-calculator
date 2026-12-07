@@ -79,7 +79,7 @@ def pricing_settings(user):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
         for code, product in PRODUCTS.items():
-            st.number_input(f"Costo acquisto {code} (€)", min_value=0.0, value=float(pricing_value("cost_" + code, product["cost"])), step=1.0, key="cost_" + code)
+            st.number_input(f"Costo acquisto {code} (€/m²)", min_value=0.0, value=float(pricing_value("cost_m2_" + code, product["cost_m2"])), step=1.0, key="cost_m2_" + code)
         st.number_input("Ricarico (%)", min_value=0.0, value=float(pricing_value("pricing_markup")), step=1.0, key="pricing_markup")
         st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
 
@@ -92,7 +92,10 @@ def matrix_base_cost(model):
 
 
 def cabinet_cost(product):
-    return pricing_value("cost_" + product, PRODUCTS[product]["cost"]) if product else pricing_value("pricing_cost")
+    if not product:
+        return pricing_value("pricing_cost")
+    p = PRODUCTS[product]
+    return pricing_value("cost_m2_" + product, p["cost_m2"]) * p["width"] * p["height"] / 1_000_000
 
 
 def render_sale_price(user, count, product=None):
@@ -106,6 +109,10 @@ def render_sale_price(user, count, product=None):
     unit = (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     st.metric("Prezzo vendita cabinet (IVA esclusa)", f"€ {unit:,.2f}")
     st.metric("Totale vendita cabinet (IVA esclusa)", f"€ {unit * count:,.2f}")
+    if product:
+        p = PRODUCTS[product]
+        area = Decimal(p["width"] * p["height"]) / Decimal(1_000_000)
+        st.metric("Prezzo vendita al m² (IVA esclusa)", f"€ {unit / area:,.2f}")
 
 
 def commercial(user=None):
