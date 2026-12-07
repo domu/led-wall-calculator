@@ -62,7 +62,9 @@ def pricing_view(user):
     return pricing_admin(user) or bool(user and user.get("role") == "commercial")
 
 
-def pricing_value(key, default=0.0):
+def pricing_value(key, default=None):
+    if default is None:
+        default = 30.0 if key in ("pricing_markup", "pricing_matrix_markup") else 0.0
     try:
         config = st.secrets.get("pricing", {})
     except (KeyError, AttributeError, FileNotFoundError):
@@ -76,8 +78,17 @@ def pricing_settings(user):
     with st.sidebar.expander("Configurazione commerciale"):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
+        for code, product in PRODUCTS.items():
+            st.number_input(f"Costo acquisto {code} (€)", min_value=0.0, value=float(pricing_value("cost_" + code, product["cost"])), step=1.0, key="cost_" + code)
         st.number_input("Ricarico (%)", min_value=0.0, value=float(pricing_value("pricing_markup")), step=1.0, key="pricing_markup")
         st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
+
+
+def matrix_base_cost(model):
+    # Commercial rule for numeric MCTRL models; nonnumeric models need a list price.
+    import re
+    match = re.fullmatch(r"MCTRL\s*(\d+)(?:\s+PRO)?", model or "")
+    return float(match.group(1)) if match else 0.0
 
 
 def cabinet_cost(product):
