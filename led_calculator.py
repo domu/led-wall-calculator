@@ -483,12 +483,11 @@ with overview_tab:
     with st.container(border=True):
         st.subheader("Distanza di visione e geometria")
         minimum, _ = viewing_distances(pixel_pitch)
-        cols = st.columns(4)
+        cols = st.columns(3)
         cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
         cols[1].metric("Aspect ratio", f"{wall_width_m / wall_height_m:.3f}:1")
         cols[2].metric("Distanza minima", f"{minimum:.2f} m")
         st.caption("Stime indicative, dipendenti da contenuto e osservatore.")
-        distance = st.number_input("Distanza spettatore (m)", min_value=0.1, value=5.0)
         weight = st.number_input("Peso per cabinet (kg; 0 = non noto)", min_value=0.0, value=0.0)
         if weight:
             st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
