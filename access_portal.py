@@ -5,7 +5,7 @@ import hmac
 import logging
 import time
 import streamlit as st
-from ui_text import tr, render_footer, sizing_selector
+from ui_text import tr, render_footer, sizing_selector, language_selector
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 
 log = logging.getLogger("ledwall.access")
@@ -27,7 +27,7 @@ def authenticate(username, password, accounts):
 
 
 def monitor_comparison(width, height):
-    st.subheader("Confronto dimensionale con monitor standard")
+    st.subheader(tr("comparison"))
     sizes = [55, 65, 75, 85, 100]
     monitors = [(d, d*.0254*16/math.hypot(16,9), d*.0254*9/math.hypot(16,9)) for d in sizes]
     wall_extent = max(width, max(w for _,w,h in monitors))
@@ -54,7 +54,7 @@ def monitor_comparison(width, height):
 
 
 def commercial():
-    st.title("Area commerciale")
+    st.title(tr("commercial_title"))
     st.caption("Calcolatore pubblico · nessun accesso richiesto")
     for key, value in st.session_state.get("commercial_inputs", {}).items():
         if key not in st.session_state:
@@ -109,6 +109,7 @@ GOOGLE_ROLES = {
 
 def portal():
     st.sidebar.title("LED Wall Designer")
+    language_selector()
     area = st.sidebar.radio("Area di lavoro", ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
     try:
         auth = st.secrets.get("auth", {})
