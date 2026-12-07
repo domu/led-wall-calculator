@@ -585,10 +585,14 @@ with hardware_tab:
 
 with layout_tab:
     st.header("Progetto LED wall", icon=":material/visibility:")
-    st.caption("Configura la matrice, poi rete e alimentazione. Il disegno resta a sinistra su desktop.")
-    preview_col, controls_col = st.columns([1.65, 1], gap="medium")
+    st.caption("Configura la matrice, poi rete e alimentazione. Il disegno è sopra le tre schede operative.")
+    preview_col = st.container()
     with preview_col:
         st.subheader("Layout LED wall")
+        save_toolbar = st.container()
+        save_panel = save_toolbar.popover("Salva progetto", icon=":material/save:")
+        save_section = save_panel.container()
+        export_section = save_panel.container()
         canvas_section = preview_col.container(
             key="wall-layout-canvas",
         )
@@ -620,20 +624,17 @@ with layout_tab:
             panel_height_mm,
             layout_zoom,
         )
-    matrix_tab, network_tab, power_tab, output_tab = controls_col.tabs(
-        ["Matrice", "Rete", "Potenza", "Salva"]
+    matrix_tab, network_tab, power_tab = st.tabs(
+        ["Matrice", "Rete", "Potenza"]
     )
-    matrix_controls = matrix_tab.container(height=720, border=True)
-    network_controls = network_tab.container(height=720, border=True)
-    power_controls = power_tab.container(height=720, border=True)
-    output_controls = output_tab.container(height=720, border=True)
+    matrix_controls = matrix_tab.container(border=True)
+    network_controls = network_tab.container(border=True)
+    power_controls = power_tab.container(border=True)
     matrix_section = matrix_controls.container()
     route_section = network_controls.container()
     network_points_section = network_controls.container()
     power_section = power_controls.container()
     power_points_section = power_controls.container()
-    save_section = output_controls.container()
-    export_section = output_controls.container()
     wiring_state_key = (
         "wall_wiring_manual"
         if selected_profile is None
