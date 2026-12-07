@@ -30,7 +30,8 @@ def monitor_comparison(width, height):
     st.subheader("Confronto dimensionale con monitor standard")
     sizes = [55, 65, 75, 85, 100]
     monitors = [(d, d*.0254*16/math.hypot(16,9), d*.0254*9/math.hypot(16,9)) for d in sizes]
-    scale = min(650/max(width, max(w for _,w,h in monitors)), 320/max(height,max(h for _,w,h in monitors)))
+    wall_extent = max(width, max(w for _,w,h in monitors))
+    scale = min(590/(wall_extent + .42), 320/max(height, 1.8, max(h for _,w,h in monitors)))
     base = 350
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="100%">',
              '<rect width="720" height="405" fill="#101c2c" rx="12"/>']
@@ -38,8 +39,14 @@ def monitor_comparison(width, height):
     for w,h,label,color in sorted(shapes,key=lambda v:v[0]*v[1],reverse=True):
         parts.append(f'<rect x="30" y="{base-h*scale:.2f}" width="{w*scale:.2f}" height="{h*scale:.2f}" fill="{color}" fill-opacity=".08" stroke="{color}" stroke-width="2"/>')
         parts.append(f'<text x="{35+w*scale:.2f}" y="{base-h*scale+12:.2f}" fill="{color}" font-size="12" text-anchor="end">{label}</text>')
+    person_x = 30 + wall_extent * scale + 18
+    person_y = base - 1.8 * scale
+    parts.append(f'<g transform="translate({person_x:.2f} {person_y:.2f}) scale({scale/100:.6f})" fill="#b8c5d5"><path d="M22 0 C8 0 5 10 7 22 L12 30 L12 36 Q2 43 2 65 L6 105 L11 116 L10 146 L8 173 L3 176 L3 180 L24 180 L25 174 L24 140 L28 111 L31 78 L29 45 L23 35 L24 27 L31 24 L28 19 L32 17 L27 11 Q27 2 22 0Z"/><path d="M12 48 Q5 62 12 86 L20 112 Q25 117 28 111 L20 82 L20 51Z" fill="#94a3b8"/></g>')
+    dim_x = person_x + .42 * scale + 8
+    parts.append(f'<path d="M{dim_x-4:.2f} {person_y:.2f} h8 M{dim_x:.2f} {person_y:.2f} V{base} M{dim_x-4:.2f} {base} h8" stroke="#e2e8f0" fill="none"/><text x="{dim_x+12:.2f}" y="{(person_y+base)/2:.2f}" fill="#e2e8f0" font-size="12" text-anchor="middle" transform="rotate(-90 {dim_x+12:.2f} {(person_y+base)/2:.2f})">180 cm</text>')
     parts.append('<text x="30" y="382" fill="#e2e8f0" font-size="13">Stessa scala · allineamento alla base · area visibile</text></svg>')
-    st.image("".join(parts))
+    st.image("".join(parts), width="stretch")
+    st.caption("Clicca sull’icona di espansione dell’immagine per ingrandire il confronto.")
     st.metric("Diagonale equivalente LED wall", f"{math.hypot(width,height)/.0254:.1f} pollici")
     st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
 
