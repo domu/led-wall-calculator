@@ -1236,13 +1236,15 @@ with layout_tab:
         source_panel_widget_key = f"power_source_panel_{profile_widget_key}"
         if st.session_state.get(source_panel_widget_key) not in available_source_panels:
             st.session_state[source_panel_widget_key] = available_source_panels[0]
-        source_panel_id = power_section.selectbox(
+        source_field, source_action = power_section.columns([3, 2], vertical_alignment="bottom")
+        source_panel_id = source_field.selectbox(
             "Cabinet di ingresso",
             options=available_source_panels,
             key=source_panel_widget_key,
         )
-        if power_section.button(
+        if source_action.button(
             "Crea ingresso di alimentazione",
+            width="stretch",
             key=f"add_power_source_{profile_widget_key}",
         ):
             source_panel = next(
@@ -1385,7 +1387,8 @@ with layout_tab:
             key=other_key, disabled=power_entry_panel_id is None,
         )
         selected_power_panels = [power_entry_panel_id, *other_panels] if power_entry_panel_id else []
-        selected_power_preset = st.selectbox(
+        preset_field, circuit_action = st.columns([3, 2], vertical_alignment="bottom")
+        selected_power_preset = preset_field.selectbox(
             "Template cablaggio potenza", options=list(NETWORK_ROUTE_PRESETS),
             index=list(NETWORK_ROUTE_PRESETS).index(editing_power_segment["preset"] if editing_power_segment else "manual"),
             format_func=lambda p: NETWORK_ROUTE_PRESETS[p]["label"],
@@ -1398,8 +1401,9 @@ with layout_tab:
             if max_absorption_per_panel_w:
                 st.metric("Potenza massima circuito", f"{len(selected_power_panels)*max_absorption_per_panel_w:,.0f} W")
 
-        if st.button(
+        if circuit_action.button(
             "Salva segmento di alimentazione",
+            width="stretch",
             key=f"save_power_segment_{profile_widget_key}",
             disabled=(
                 not source_point_id
