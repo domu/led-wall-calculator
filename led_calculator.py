@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
-from access_portal import portal, log
+from access_portal import portal, render_sale_price, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -465,6 +465,7 @@ with layout_tab:
         [tr("overview"), tr("matrix"), tr("network"), tr("power")]
     )
     with overview_tab:
+        render_sale_price(engineering_user, panel_count)
         with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
             wall_cols = st.columns(4)
             wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
