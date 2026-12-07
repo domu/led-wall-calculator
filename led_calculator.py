@@ -446,6 +446,37 @@ overview_tab, hardware_tab, layout_tab, details_tab = st.tabs(
 
 with overview_tab:
     st.header("Dimensionamento LED wall", icon=":material/dashboard:")
+    with st.expander("Layout LED wall", expanded=True, icon=":material/visibility:"):
+        overview_zoom = st.slider("Zoom layout (%)", 50, 200, 100, 10, key="overview_zoom")
+        overview_scale = min(1100 / (panels_base * panel_width_mm), 560 / (panels_height * panel_height_mm)) * overview_zoom / 100
+        overview_cell_width_px = panel_width_mm * overview_scale
+        overview_cell_height_px = panel_height_mm * overview_scale
+        overview_wall_width_mm = int(panels_base * panel_width_mm)
+        overview_wall_height_mm = int(panels_height * panel_height_mm)
+        render_wiring_canvas(
+            {
+                "aria_label": (
+                    f"Layout LED wall di {panels_base} colonne "
+                    f"e {panels_height} righe"
+                ),
+                "wall_width_mm": overview_wall_width_mm,
+                "wall_height_mm": overview_wall_height_mm,
+                "panel_width_mm": int(panel_width_mm),
+                "panel_height_mm": int(panel_height_mm),
+                "display_width_px": int(panels_base * overview_cell_width_px),
+                "display_height_px": int(panels_height * overview_cell_height_px),
+                "panels": panel_layout,
+                "points": [],
+                "routes": [],
+                "panel_segment_details": {},
+                "network_paths": [],
+                "power_paths": [],
+                "matrix_model": None,
+                "mode": "view",
+            },
+            key="overview_wall_layout",
+        )
+
     with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
         wall_cols = st.columns(4)
         wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
@@ -502,37 +533,6 @@ with overview_tab:
             st.info("Inserisci la potenza massima del cabinet.")
         st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
 
-    with st.expander("Layout LED wall", expanded=True, icon=":material/visibility:"):
-        overview_cell_width_px, overview_cell_height_px = calculate_display_cell_size(
-            panel_width_mm,
-            panel_height_mm,
-            60,
-        )
-        overview_wall_width_mm = int(panels_base * panel_width_mm)
-        overview_wall_height_mm = int(panels_height * panel_height_mm)
-        render_wiring_canvas(
-            {
-                "aria_label": (
-                    f"Layout LED wall di {panels_base} colonne "
-                    f"e {panels_height} righe"
-                ),
-                "wall_width_mm": overview_wall_width_mm,
-                "wall_height_mm": overview_wall_height_mm,
-                "panel_width_mm": int(panel_width_mm),
-                "panel_height_mm": int(panel_height_mm),
-                "display_width_px": int(panels_base * overview_cell_width_px),
-                "display_height_px": int(panels_height * overview_cell_height_px),
-                "panels": panel_layout,
-                "points": [],
-                "routes": [],
-                "panel_segment_details": {},
-                "network_paths": [],
-                "power_paths": [],
-                "matrix_model": None,
-                "mode": "view",
-            },
-            key="overview_wall_layout",
-        )
 
 with hardware_tab:
     st.header("Configurazione matrice", icon=":material/settings:")
