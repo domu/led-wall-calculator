@@ -72,7 +72,7 @@ def pricing_value(key, default=None):
     return st.session_state.get(key, config.get(key, default))
 
 
-def pricing_settings(user, product_code=None):
+def pricing_settings(user, product_code=None, container=None):
     if not pricing_admin(user):
         return
     from novastar_catalog import novastar_products
@@ -85,7 +85,8 @@ def pricing_settings(user, product_code=None):
             st.session_state[key] = st.session_state[widget_key]
         container.number_input(label, min_value=0.0, step=1.0, key=widget_key, on_change=update)
 
-    with st.sidebar.expander("Configurazione commerciale"):
+    container = container if container is not None else st.sidebar
+    with container.expander("Configurazione commerciale"):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         if product_code in PRODUCTS:
             st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
@@ -93,7 +94,7 @@ def pricing_settings(user, product_code=None):
             price_input(st, "Costo acquisto cabinet (€)", "pricing_cost")
         price_input(st, "Ricarico (%)", "pricing_markup", 30.0)
         price_input(st, "Ricarico matrici (%)", "pricing_matrix_markup", 30.0)
-    with st.sidebar.expander("Gestione listino"):
+    with container.expander("Gestione listino"):
         st.caption("Prezzi di acquisto, IVA esclusa. Modifiche valide per questa sessione.")
         st.markdown("**Prodotti LED (€/m²)**")
         for code, product in PRODUCTS.items():
