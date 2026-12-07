@@ -6,7 +6,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 
-def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent=0, spare_price=0):
+def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent=0, spare_price=0, environment="Da definire", maintenance="Da definire"):
     buffer = BytesIO()
     styles = getSampleStyleSheet()
     def paragraph(value, style="BodyText"):
@@ -16,7 +16,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     install = Decimal(str(installation_price))
     spare = Decimal(str(spare_price))
     total = cabinet_sale * count + matrix_sale + install + spare
-    story = [paragraph("Preventivo LED wall", "Title"), paragraph("Spett.le " + customer, "Heading2"), paragraph(f"Dimensioni: {width:.2f} x {height:.2f} m"), Spacer(1, 16)]
+    story = [paragraph("Preventivo LED wall", "Title"), paragraph("Spett.le " + customer, "Heading2"), paragraph(f"Dimensioni: {width:.2f} x {height:.2f} m"), paragraph(f"Ambiente: {environment} - Manutenzione: {maintenance}"), Spacer(1, 16)]
     rows = [["Descrizione", "Qtà", "Prezzo unitario", "Totale"], ["Cabinet", str(count), money(cabinet_sale), money(cabinet_sale*count)]]
     if model:
         rows.append([paragraph(model), "1", money(matrix_sale), money(matrix_sale)])
