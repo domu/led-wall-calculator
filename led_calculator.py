@@ -7,7 +7,7 @@ import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
 from led_products import PRODUCTS, MAINTENANCE, matching_product
-from access_portal import cabinet_cost, matrix_base_cost, portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
+from access_portal import pricing_settings, cabinet_cost, matrix_base_cost, portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -478,6 +478,7 @@ with layout_tab:
     )
     with overview_tab:
         product_code = matching_product(panel_width_mm, panel_height_mm, pixel_pitch, environment)
+        pricing_settings(engineering_user, product_code)
         st.caption(f"Ambiente: {environment} · Manutenzione: {maintenance}")
         render_sale_price(engineering_user, panel_count, product_code)
         with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
