@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
+from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
     load_panel_archive,
@@ -126,6 +127,21 @@ with st.sidebar:
         help="Quanti pannelli impilati sull'asse verticale",
         key=f"panels_down_{profile_widget_key}",
     )
+
+    with st.expander("Dimensionamento da misure desiderate"):
+        tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0)
+        th = st.number_input("Altezza desiderata (m)", min_value=0.01, value=2.25)
+        mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], format_func=lambda m: {"nearest": "Più vicino", "within": "Entro misura", "cover": "Copertura"}[m])
+        nx = cabinet_count(tw * 1000, panel_width_mm, mode)
+        ny = cabinet_count(th * 1000, panel_height_mm, mode)
+        st.write(f"Proposta: {nx} × {ny} cabinet")
+        st.caption(f"Dimensioni: {nx * panel_width_mm / 1000:.3f} × {ny * panel_height_mm / 1000:.3f} m")
+        def apply_sizing():
+            st.session_state[f"panels_across_{profile_widget_key}"] = nx
+            st.session_state[f"panels_down_{profile_widget_key}"] = ny
+        st.button("Applica dimensionamento", on_click=apply_sizing, disabled=nx < 1 or ny < 1)
+        if nx < 1 or ny < 1:
+            st.warning("Nessun cabinet intero rientra nelle misure.")
 
     if selected_profile:
         st.caption(
@@ -437,6 +453,36 @@ with overview_tab:
             )
         else:
             st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
+
+    with st.container(border=True):
+        st.subheader("Distanza di visione e geometria")
+        minimum, acuity = viewing_distances(pixel_pitch)
+        cols = st.columns(4)
+        cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
+        cols[1].metric("Aspect ratio", f"{wall_width_m / wall_height_m:.3f}:1")
+        cols[2].metric("Distanza minima indicativa", f"{minimum:.2f} m")
+        cols[3].metric("Soglia acuità 1′", f"{acuity:.2f} m")
+        st.caption("Stime indicative, dipendenti da contenuto e osservatore.")
+        distance = st.number_input("Distanza spettatore (m)", min_value=0.1, value=5.0)
+        st.write(f"Pitch teorico per acuità di un minuto d'arco: {distance / viewing_distances(1)[1]:.2f} mm")
+        weight = st.number_input("Peso per cabinet (kg; 0 = non noto)", min_value=0.0, value=0.0)
+        if weight:
+            st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
+
+    with st.container(border=True):
+        st.subheader("Consumi e costi energetici")
+        fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35)
+        hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0)
+        days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
+        tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28)
+        if total_max_absorption_w is not None:
+            kwh, cost = annual_energy(total_max_absorption_w, fraction / 100, hours, days, tariff)
+            cols = st.columns(2)
+            cols[0].metric("Consumo annuale stimato", f"{kwh:,.1f} kWh")
+            cols[1].metric("Costo annuale stimato", f"€ {cost:,.2f}")
+        else:
+            st.info("Inserisci la potenza massima del cabinet.")
+        st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
 
     with st.container(border=True):
         st.subheader("Layout LED wall", icon=":material/visibility:")
