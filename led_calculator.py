@@ -1774,9 +1774,6 @@ with layout_tab:
             notes = st.text_area("Note", key="quote_notes")
             model = matrix_model_for_usage
             matrix_cost = pricing_value(f"matrix_cost_{model}", matrix_base_cost(model)) if model else 0.0
-            if model and pricing_admin(engineering_user):
-                with st.expander("Costo matrice (riservato admin)"):
-                    matrix_cost = st.number_input(f"Costo acquisto {model} (€)", min_value=0.0, value=float(matrix_cost), key=f"matrix_cost_{model}")
             from decimal import Decimal, ROUND_HALF_UP
             def sale_amount(cost, markup):
                 return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
