@@ -1160,13 +1160,15 @@ with layout_tab:
                 width="stretch",
                 hide_index=True,
             )
-            segment_to_remove = st.selectbox(
+            segment_to_remove_field, segment_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
+            segment_to_remove = segment_to_remove_field.selectbox(
                 "Segmento da eliminare",
                 options=[segment["id"] for segment in wiring_plan["network_segments"]],
                 key=f"remove_network_segment_select_{profile_widget_key}",
             )
-            if st.button(
+            if segment_to_remove_action.button(
                 "Elimina segmento",
+                width="stretch",
                 key=f"remove_network_segment_{profile_widget_key}",
             ):
                 wiring_plan["network_segments"] = [
@@ -1463,13 +1465,15 @@ with layout_tab:
                 width="stretch",
                 hide_index=True,
             )
-            power_segment_to_remove = st.selectbox(
+            power_segment_to_remove_field, power_segment_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
+            power_segment_to_remove = power_segment_to_remove_field.selectbox(
                 "Segmento elettrico da eliminare",
                 options=[segment["id"] for segment in existing_power_segments],
                 key=f"remove_power_segment_select_{profile_widget_key}",
             )
-            if st.button(
+            if power_segment_to_remove_action.button(
                 "Elimina segmento elettrico",
+                width="stretch",
                 key=f"remove_power_segment_{profile_widget_key}",
             ):
                 wiring_plan["power_segments"] = [
@@ -1525,13 +1529,15 @@ with layout_tab:
                 )
                 if st.session_state.get(remove_point_key) not in point_options:
                     st.session_state[remove_point_key] = point_options[0]
-                point_id_to_remove = st.selectbox(
+                point_id_to_remove_field, point_id_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
+                point_id_to_remove = point_id_to_remove_field.selectbox(
                     "Punto da rimuovere",
                     options=point_options,
                     key=remove_point_key,
                 )
-                if st.button(
+                if point_id_to_remove_action.button(
                     "Rimuovi punto",
+                    width="stretch",
                     key=f"remove_point_{profile_widget_key}_{point_kind}",
                 ):
                     dependent_routes = [
@@ -1576,13 +1582,15 @@ with layout_tab:
                 )
                 if st.session_state.get(remove_route_key) not in route_options:
                     st.session_state[remove_route_key] = route_options[0]
-                route_id_to_remove = st.selectbox(
+                route_id_to_remove_field, route_id_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
+                route_id_to_remove = route_id_to_remove_field.selectbox(
                     "Percorso da rimuovere",
                     options=route_options,
                     key=remove_route_key,
                 )
-                if st.button(
+                if route_id_to_remove_action.button(
                     "Rimuovi percorso",
+                    width="stretch",
                     key=f"remove_route_{profile_widget_key}_{point_kind}",
                 ):
                     wiring_plan["routes"] = [
@@ -1843,7 +1851,8 @@ with layout_tab:
 
     with save_section:
         st.subheader("Salvataggio schema")
-        save_profile_index = st.selectbox(
+        save_profile_index_field, save_profile_index_action = st.columns([3, 2], vertical_alignment="bottom")
+        save_profile_index = save_profile_index_field.selectbox(
             "Progetto in cui salvare lo schema",
             options=profile_options,
             index=(
@@ -1858,8 +1867,9 @@ with layout_tab:
             None if save_profile_index == -1 else panel_archive[save_profile_index]
         )
         if save_profile:
-            if st.button(
+            if save_profile_index_action.button(
                 "Salva schema di cablaggio nel progetto",
+                width="stretch",
                 icon=":material/save:",
                 key=f"save_wiring_{profile_widget_key}",
             ):
