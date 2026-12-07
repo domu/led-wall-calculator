@@ -1,4 +1,5 @@
 """Server-side access gate and public calculator."""
+import math
 import hashlib
 import hmac
 import logging
@@ -24,18 +25,41 @@ def authenticate(username, password, accounts):
     return None
 
 
+def monitor_comparison(width, height):
+    st.subheader("Confronto dimensionale con monitor standard")
+    sizes = [55, 65, 75, 85, 100]
+    monitors = [(d, d*.0254*16/math.hypot(16,9), d*.0254*9/math.hypot(16,9)) for d in sizes]
+    scale = min(650/max(width, max(w for _,w,h in monitors)), 320/max(height,max(h for _,w,h in monitors)))
+    base = 350
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="100%">',
+             '<rect width="720" height="405" fill="#101c2c" rx="12"/>']
+    shapes = [(width,height,"LED wall","#2563eb")] + [(w,h,str(d)+'&quot;',"#e2e8f0") for d,w,h in monitors]
+    for w,h,label,color in sorted(shapes,key=lambda v:v[0]*v[1],reverse=True):
+        parts.append(f'<rect x="30" y="{base-h*scale:.2f}" width="{w*scale:.2f}" height="{h*scale:.2f}" fill="{color}" fill-opacity=".08" stroke="{color}" stroke-width="2"/>')
+        parts.append(f'<text x="{35+w*scale:.2f}" y="{base-h*scale+12:.2f}" fill="{color}" font-size="12" text-anchor="end">{label}</text>')
+    parts.append('<text x="30" y="382" fill="#e2e8f0" font-size="13">Stessa scala · allineamento alla base · area visibile</text></svg>')
+    st.image("".join(parts))
+    st.metric("Diagonale equivalente LED wall", f"{math.hypot(width,height)/.0254:.1f} pollici")
+    st.dataframe([{"Monitor":f'{d}"', "Larghezza (m)":round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
+
+
 def commercial():
     st.title("Area commerciale")
     st.caption("Calcolatore pubblico · nessun accesso richiesto")
+    for key, value in st.session_state.get("commercial_inputs", {}).items():
+        if key not in st.session_state:
+            st.session_state[key] = value
     a, b = st.columns(2)
     width = a.number_input("Larghezza desiderata (m)", min_value=0.1, value=4.0, key="pub_w")
     height = b.number_input("Altezza desiderata (m)", min_value=0.1, value=2.5, key="pub_h")
-    cw = a.number_input("Larghezza cabinet (mm)", min_value=1.0, value=500.0, key="pub_cw")
-    ch = b.number_input("Altezza cabinet (mm)", min_value=1.0, value=500.0, key="pub_ch")
-    pitch = st.number_input("Pitch nominale (mm)", min_value=0.1, value=2.5, key="pub_pitch")
+    cw = a.number_input("Larghezza cabinet (mm)", min_value=1, value=500, key="pub_cw")
+    ch = b.number_input("Altezza cabinet (mm)", min_value=1, value=500, key="pub_ch")
+    pitch = st.number_input("Pitch nominale (mm)", min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
     mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], format_func=lambda m: {"nearest":"Più vicino","within":"Entro misura","cover":"Copertura"}[m], key="pub_mode")
     nx, ny = cabinet_count(width*1000,cw,mode), cabinet_count(height*1000,ch,mode)
     if not nx or not ny:
+        st.session_state.pop("commercial_transfer", None)
+        st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
         st.warning("Nessun cabinet intero rientra nelle dimensioni.")
         return
     native = st.checkbox("Conosco la risoluzione nativa del cabinet", key="pub_native")
@@ -51,13 +75,19 @@ def commercial():
     c[2].metric("Risoluzione", f"{nx*px} × {ny*py} px")
     minimum, acuity = viewing_distances(pitch)
     st.write(f"Distanza minima indicativa: {minimum:.2f} m · soglia acuità: {acuity:.2f} m")
-    power = st.number_input("Potenza massima cabinet (W)", min_value=0.0, value=0.0, key="pub_power")
+    power = st.number_input("Potenza massima cabinet (W)", min_value=0, value=0, key="pub_power")
     if power:
         fraction = st.slider("Assorbimento medio (%)", 0, 100, 35, key="pub_fraction")
         hours = st.number_input("Ore giornaliere", 0.0, 24.0, 12.0, key="pub_hours")
         tariff = st.number_input("Tariffa €/kWh", min_value=0.0, value=0.28, key="pub_tariff")
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
         st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
+    monitor_comparison(nx*cw/1000, ny*ch/1000)
+    st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
+    st.session_state["commercial_transfer"] = dict(width=width,height=height,cw=cw,ch=ch,pitch=pitch,nx=nx,ny=ny,px=px,py=py,native=native,power=power,mode=mode,fraction=st.session_state.get("pub_fraction",35),hours=st.session_state.get("pub_hours",12.0),tariff=st.session_state.get("pub_tariff",.28))
+    def go_project():
+        st.session_state["portal_area"] = "Progetto · riservata"
+    st.button("Continua nell’area progetto", on_click=go_project, type="primary")
     st.info("Schemi tecnici e download PDF di progetto sono riservati agli utenti autorizzati.")
 
 
