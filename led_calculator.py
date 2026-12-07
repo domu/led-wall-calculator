@@ -23,6 +23,7 @@ from wiring_canvas import render_wiring_canvas
 from wiring_pdf import build_project_pdf
 from wiring_plan import (
     ETHERNET_PORT_PIXEL_CAPACITY,
+    NETWORK_ROUTE_PRESETS,
     calculate_ethernet_port_usage,
     empty_wiring_plan,
     next_network_segment_id,
@@ -1026,8 +1027,11 @@ with layout_tab:
                     st.warning(
                         "Capacità di 650.000 pixel superata: " + port_warnings
                     )
-        selected_preset = (
-            editing_segment["preset"] if editing_segment else "horizontal_snake_up"
+        selected_preset = st.selectbox(
+            "Template cablaggio rete", options=list(NETWORK_ROUTE_PRESETS),
+            index=list(NETWORK_ROUTE_PRESETS).index(editing_segment["preset"] if editing_segment else "manual"),
+            format_func=lambda p: NETWORK_ROUTE_PRESETS[p]["label"],
+            key=f"network_preset_{profile_widget_key}_{segment_widget_suffix}",
         )
         entry_panel_widget_key = (
             f"network_segment_entry_{profile_widget_key}_{segment_widget_suffix}"
@@ -1095,8 +1099,8 @@ with layout_tab:
             ),
         ):
             try:
-                ordered_panel_ids = order_selected_panels(
-                    selected_segment_panels, entry_panel_id
+                ordered_panel_ids = order_network_panels(
+                    panel_layout, selected_segment_panels, selected_preset, entry_panel_id
                 )
             except ValueError as error:
                 st.error(str(error))
@@ -1192,8 +1196,8 @@ with layout_tab:
                 "id": segment_id,
                 "preset": selected_preset,
                 "entry_panel_id": entry_panel_id,
-                "panel_ids": order_selected_panels(
-                    selected_segment_panels, entry_panel_id
+                "panel_ids": order_network_panels(
+                    panel_layout, selected_segment_panels, selected_preset, entry_panel_id
                 ),
             }
         )
@@ -1379,10 +1383,15 @@ with layout_tab:
             key=other_key, disabled=power_entry_panel_id is None,
         )
         selected_power_panels = [power_entry_panel_id, *other_panels] if power_entry_panel_id else []
-        selected_power_preset = editing_power_segment["preset"] if editing_power_segment else "horizontal_snake_up"
+        selected_power_preset = st.selectbox(
+            "Template cablaggio potenza", options=list(NETWORK_ROUTE_PRESETS),
+            index=list(NETWORK_ROUTE_PRESETS).index(editing_power_segment["preset"] if editing_power_segment else "manual"),
+            format_func=lambda p: NETWORK_ROUTE_PRESETS[p]["label"],
+            key=f"power_preset_{profile_widget_key}_{power_widget_suffix}",
+        )
         st.markdown("**3. Verifica e salva**")
         if selected_power_panels:
-            st.write(" → ".join(selected_power_panels))
+            st.write(" → ".join(order_network_panels(panel_layout, selected_power_panels, selected_power_preset, power_entry_panel_id)))
             st.metric("Cabinet nel circuito", len(selected_power_panels))
             if max_absorption_per_panel_w:
                 st.metric("Potenza massima circuito", f"{len(selected_power_panels)*max_absorption_per_panel_w:,.0f} W")
@@ -1397,8 +1406,8 @@ with layout_tab:
             ),
         ):
             try:
-                ordered_power_panel_ids = order_selected_panels(
-                    selected_power_panels, power_entry_panel_id
+                ordered_power_panel_ids = order_network_panels(
+                    panel_layout, selected_power_panels, selected_power_preset, power_entry_panel_id
                 )
             except ValueError as error:
                 st.error(str(error))
@@ -1490,8 +1499,8 @@ with layout_tab:
                 "source_point_id": source_point_id,
                 "preset": selected_power_preset,
                 "entry_panel_id": power_entry_panel_id,
-                "panel_ids": order_selected_panels(
-                    selected_power_panels, power_entry_panel_id
+                "panel_ids": order_network_panels(
+                    panel_layout, selected_power_panels, selected_power_preset, power_entry_panel_id
                 ),
             }
         )
