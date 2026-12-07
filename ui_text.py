@@ -52,8 +52,9 @@ def tr(key, language=None):
     return STRINGS.get(language, STRINGS["it"]).get(key, STRINGS["it"].get(key, key))
 
 
-def render_footer():
-    st.divider()
+def render_footer(separator=True):
+    if separator:
+        st.divider()
     st.caption(f"© {date.today().year} Davide Pedretti Biagioni · {tr('version')} {APP_VERSION}")
 
 
