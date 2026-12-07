@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
-from access_portal import portal, render_sale_price, log
+from access_portal import portal, render_sale_price, pricing_admin, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -450,7 +450,7 @@ with layout_tab:
     with preview_col:
         st.subheader(tr("layout"))
         save_toolbar = st.container()
-        save_panel = save_toolbar.popover(tr("save_project"), icon=":material/save:")
+        save_panel = save_toolbar.popover("Salva", icon=":material/save:")
         save_section = save_panel.container()
         export_section = save_panel.container()
         canvas_section = preview_col.container(
@@ -1733,12 +1733,12 @@ with layout_tab:
     ).strip("-_") or "schema-led-wall"
     pdf_filename = f"{pdf_filename}-{time.time_ns()}"
     with export_section:
-        st.subheader("Esporta schema completo in PDF")
+        st.subheader("Salva progetto anonimo")
         if engineering_user["pdf"]:
             st.download_button(
                 "Scarica PDF (layout e schemi)",
-                data=build_project_pdf(canvas_data, title=pdf_title),
-                file_name=f"{pdf_filename}.pdf",
+                data=build_project_pdf(canvas_data, title="Schema LED wall"),
+                file_name="schema-led-wall.pdf",
                 mime="application/pdf",
                 icon=":material/picture_as_pdf:",
                 key=f"download_project_pdf_{profile_widget_key}",
@@ -1746,6 +1746,32 @@ with layout_tab:
             )
         else:
             st.info("Download PDF riservato agli utenti con permesso di esportazione.")
+
+    with export_section:
+        if pricing_admin(engineering_user):
+            st.divider()
+            st.subheader("Salva preventivo")
+            customer = st.text_input("Ragione sociale", key="quote_customer")
+            installation = st.text_area("Installazione - descrizione", key="quote_installation")
+            installation_price = st.number_input("Prezzo vendita installazione (€)", min_value=0.0, key="quote_installation_price")
+            notes = st.text_area("Note", key="quote_notes")
+            model = matrix_model_for_usage
+            matrix_cost = 0.0
+            if model:
+                with st.expander("Costo matrice (riservato admin)"):
+                    matrix_cost = st.number_input(f"Costo acquisto {model} (€)", min_value=0.0, key=f"matrix_cost_{model}")
+            from decimal import Decimal, ROUND_HALF_UP
+            def sale_amount(cost, markup):
+                return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            cabinet_sale = sale_amount(st.session_state.get("pricing_cost", 0), st.session_state.get("pricing_markup", 0))
+            matrix_sale = sale_amount(matrix_cost, st.session_state.get("pricing_matrix_markup", 0))
+            total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price))
+            st.metric("Totale preventivo (IVA esclusa)", f"€ {total_sale:,.2f}")
+            if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
+                from quote_pdf import build_quote_pdf
+                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes), file_name="preventivo-led-wall.pdf", mime="application/pdf")
+            else:
+                st.caption("Compila ragione sociale e prezzi dei componenti per esportare il preventivo.")
 
     with save_section:
         st.subheader("Salvataggio schema")
