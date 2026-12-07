@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
-from ui_text import render_footer
+from ui_text import render_footer, sizing_selector
 from access_portal import portal, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
@@ -157,7 +157,7 @@ with st.sidebar:
     with st.expander("Dimensionamento da misure desiderate"):
         tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0, key="project_width")
         th = st.number_input("Altezza desiderata (m)", min_value=0.01, value=2.25, key="project_height")
-        mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], key="project_mode", format_func=lambda m: {"nearest": "Più vicino", "within": "Entro misura", "cover": "Copertura"}[m])
+        mode = sizing_selector("project_mode")
         nx = cabinet_count(tw * 1000, panel_width_mm, mode)
         ny = cabinet_count(th * 1000, panel_height_mm, mode)
         st.write(f"Proposta: {nx} × {ny} cabinet")
