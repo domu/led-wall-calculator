@@ -1223,17 +1223,19 @@ with layout_tab:
     available_source_panels = [
         panel_id for panel_id in panel_ids if panel_id not in occupied_source_panels
     ]
+    power_section.markdown("**1. Selezione ingresso**")
+    power_section.caption("Scegli il cabinet su cui arriva l’alimentazione e crea il punto di ingresso, oppure usa un ingresso già presente.")
     if available_source_panels:
         source_panel_widget_key = f"power_source_panel_{profile_widget_key}"
         if st.session_state.get(source_panel_widget_key) not in available_source_panels:
             st.session_state[source_panel_widget_key] = available_source_panels[0]
         source_panel_id = power_section.selectbox(
-            "Pannello per il punto sorgente",
+            "Cabinet di ingresso",
             options=available_source_panels,
             key=source_panel_widget_key,
         )
         if power_section.button(
-            "Aggiungi punto corrente sul pannello",
+            "Crea ingresso di alimentazione",
             key=f"add_power_source_{profile_widget_key}",
         ):
             source_panel = next(
@@ -1261,7 +1263,7 @@ with layout_tab:
         )
 
     with power_section.expander(
-        "Segmenti di alimentazione",
+        "Configurazione circuito",
         icon=":material/electrical_services:",
         expanded=True,
     ):
@@ -1329,7 +1331,7 @@ with layout_tab:
                     else source_point_ids[0]
                 )
             source_point_id = st.selectbox(
-                "Punto sorgente di corrente",
+                "Ingresso di alimentazione",
                 options=source_point_ids,
                 key=source_point_widget_key,
             )
@@ -1354,51 +1356,35 @@ with layout_tab:
             st.info(
                 "Tutti i pannelli del layout sono già assegnati ad altri segmenti elettrici."
             )
-        selected_power_panels = st.multiselect(
-            "Pannelli e ordine del percorso elettrico",
-            options=available_power_panel_ids,
-            default=(
-                [
-                    panel_id
-                    for panel_id in editing_power_segment["panel_ids"]
-                    if panel_id in panel_ids
-                ]
-                if editing_power_segment
-                else []
-            ),
-            key=f"power_segment_panels_{profile_widget_key}_{power_widget_suffix}",
-            help="L'ordine di selezione definisce il percorso. Il pannello di ingresso viene portato all'inizio mantenendo la sequenza.",
+        source_point = next((point for point in wiring_plan["points"] if point["id"] == source_point_id), None)
+        source_cabinet = find_panel_at(panel_layout, source_point["x"], source_point["y"]) if source_point else None
+        entry_options = available_power_panel_ids
+        power_entry_widget_key = f"power_segment_entry_{profile_widget_key}_{power_widget_suffix}"
+        power_entry_panel_id = None
+        if entry_options and source_point_id:
+            preferred_entry = editing_power_segment.get("entry_panel_id") if editing_power_segment else source_cabinet
+            if st.session_state.get(power_entry_widget_key) not in entry_options:
+                st.session_state[power_entry_widget_key] = preferred_entry if preferred_entry in entry_options else entry_options[0]
+            power_entry_panel_id = st.selectbox("Primo cabinet del circuito", entry_options, key=power_entry_widget_key)
+        st.markdown("**2. Selezione cabinet**")
+        st.caption("Seleziona gli altri cabinet nell’ordine in cui devono essere alimentati. Il primo cabinet viene incluso automaticamente.")
+        other_options = [pid for pid in available_power_panel_ids if pid != power_entry_panel_id]
+        other_key = f"power_other_panels_{profile_widget_key}_{power_widget_suffix}"
+        if other_key in st.session_state:
+            st.session_state[other_key] = [pid for pid in st.session_state[other_key] if pid in other_options]
+        other_panels = st.multiselect(
+            "Cabinet successivi", other_options,
+            default=[pid for pid in editing_power_segment["panel_ids"] if pid in other_options] if editing_power_segment else [],
+            key=other_key, disabled=power_entry_panel_id is None,
         )
-        selected_power_preset = (
-            editing_power_segment["preset"]
-            if editing_power_segment
-            else "horizontal_snake_up"
-        )
-        power_entry_widget_key = (
-            f"power_segment_entry_{profile_widget_key}_{power_widget_suffix}"
-        )
+        selected_power_panels = [power_entry_panel_id, *other_panels] if power_entry_panel_id else []
+        selected_power_preset = editing_power_segment["preset"] if editing_power_segment else "horizontal_snake_up"
+        st.markdown("**3. Verifica e salva**")
         if selected_power_panels:
-            default_power_order = list(selected_power_panels)
-            saved_power_entry = (
-                editing_power_segment.get("entry_panel_id")
-                if editing_power_segment
-                else default_power_order[0]
-            )
-            if saved_power_entry not in selected_power_panels:
-                saved_power_entry = default_power_order[0]
-            if (
-                st.session_state.get(power_entry_widget_key)
-                not in selected_power_panels
-            ):
-                st.session_state[power_entry_widget_key] = saved_power_entry
-            power_entry_panel_id = st.selectbox(
-                "Pannello di ingresso elettrico",
-                options=selected_power_panels,
-                key=power_entry_widget_key,
-            )
-        else:
-            power_entry_panel_id = None
-            st.info("Seleziona prima i pannelli del segmento elettrico.")
+            st.write(" → ".join(selected_power_panels))
+            st.metric("Cabinet nel circuito", len(selected_power_panels))
+            if max_absorption_per_panel_w:
+                st.metric("Potenza massima circuito", f"{len(selected_power_panels)*max_absorption_per_panel_w:,.0f} W")
 
         if st.button(
             "Salva segmento di alimentazione",
