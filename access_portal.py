@@ -61,9 +61,24 @@ def commercial():
     st.info("Schemi tecnici e download PDF di progetto sono riservati agli utenti autorizzati.")
 
 
+GOOGLE_ROLES = {
+    "davide.pedrettibiagioni@gmail.com": "admin",
+    "liliana.desensi@gmail.com": "technician",
+}
+
+
 def portal():
     st.sidebar.title("LED Wall Designer")
     area = st.sidebar.radio("Area di lavoro", ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
+    google_user = None
+    if st.user.is_logged_in:
+        email = str(st.user.get("email", "")).lower()
+        if st.user.get("email_verified") is True and email in GOOGLE_ROLES:
+            google_user = {"username": email, "role": GOOGLE_ROLES[email], "pdf": True}
+        if st.sidebar.button("Esci da Google"):
+            log.info("google logout user=%s", email)
+            st.session_state.clear()
+            st.logout()
     if st.session_state.get("portal_user"):
         if st.sidebar.button("Esci dall'account"):
             log.info("logout user=%s", st.session_state["portal_user"]["username"])
@@ -71,6 +86,15 @@ def portal():
             st.rerun()
     if area.startswith("Commerciale"):
         commercial()
+        st.stop()
+    if google_user:
+        if st.session_state.get("google_audit_user") != google_user["username"]:
+            log.info("google login user=%s", google_user["username"])
+            st.session_state["google_audit_user"] = google_user["username"]
+        st.sidebar.caption("Accesso Google: " + google_user["username"])
+        return google_user
+    if st.user.is_logged_in:
+        st.error("Account Google non autorizzato o email non verificata.")
         st.stop()
     try:
         accounts = st.secrets["engineering_accounts"]
@@ -85,6 +109,15 @@ def portal():
             return user
         st.session_state.pop("portal_user", None)
     st.title("Area progetto riservata")
+    try:
+        google_configured = bool(st.secrets["auth"]["client_id"])
+    except (KeyError, FileNotFoundError):
+        google_configured = False
+    if google_configured:
+        if st.button("Accedi con Google", type="primary"):
+            st.login()
+    else:
+        st.caption("Accesso Google in attesa di configurazione.")
     if not accounts:
         st.warning("Accesso non configurato. Contattare l'amministratore.")
         st.stop()
