@@ -68,7 +68,7 @@ if transfer:
     for key in ("width","height","mode","fraction","hours","tariff"):
         st.session_state[f"project_{key}"] = transfer[key]
     st.session_state["wall_wiring_manual"] = empty_wiring_plan()
-    st.success("Configurazione commerciale importata nell'area progetto.")
+    st.success(tr("Configurazione commerciale importata nell'area progetto."))
 
 if "wall_wiring_manual" not in st.session_state:
     st.session_state["wall_wiring_manual"] = empty_wiring_plan()
@@ -78,7 +78,7 @@ panel_archive = load_panel_archive()
 
 with st.sidebar:
     st.title(tr(tr("Specifiche pannello")), icon=":material/tune:")
-    st.caption("Cambia tema dal menu in alto a destra → Settings → Appearance.")
+    st.caption(tr("Cambia tema dal menu in alto a destra → Settings → Appearance."))
 
     def apply_catalog_product():
         p = PRODUCTS.get(st.session_state.get("project_catalog"))
@@ -98,7 +98,7 @@ with st.sidebar:
         return f"{profile['name']} — {profile['manufacturer']} · {profile['project']}"
 
     selected_profile_index = st.selectbox(
-        "Tipo di pannello",
+        tr("Tipo di pannello"),
         options=profile_options,
         key="project_profile",
         format_func=format_profile_option,
@@ -112,7 +112,7 @@ with st.sidebar:
     col1, col2 = st.columns(2)
     with col1:
         panel_width_mm = st.number_input(
-            "Larghezza pannello (mm)",
+            tr("Larghezza pannello (mm)"),
             min_value=1,
             value=int(selected_profile["width_mm"]) if selected_profile else 960,
             step=10,
@@ -121,7 +121,7 @@ with st.sidebar:
         )
     with col2:
         panel_height_mm = st.number_input(
-            "Altezza pannello (mm)",
+            tr("Altezza pannello (mm)"),
             min_value=1,
             value=int(selected_profile["height_mm"]) if selected_profile else 640,
             step=10,
@@ -130,7 +130,7 @@ with st.sidebar:
         )
 
     pixel_pitch = st.number_input(
-        "Pixel Pitch (mm)",
+        tr("Pixel Pitch (mm)"),
         min_value=0.1,
         max_value=100.0,
         value=float(selected_profile["pixel_pitch_mm"]) if selected_profile else 2.5,
@@ -140,7 +140,7 @@ with st.sidebar:
     )
 
     max_absorption_per_panel_w = st.number_input(
-        "Assorbimento massimo per pannello (W)",
+        tr("Assorbimento massimo per pannello (W)"),
         min_value=0,
         value=int(selected_profile["max_absorption_w"]) if selected_profile else 0,
         step=10,
@@ -149,7 +149,7 @@ with st.sidebar:
     )
 
     panels_base = st.number_input(
-        "N° pannelli di base (orizzontale)",
+        tr("N° pannelli di base (orizzontale)"),
         min_value=1,
         value=selected_profile["panels_across"] if selected_profile else 4,
         step=1,
@@ -157,7 +157,7 @@ with st.sidebar:
         key=f"panels_across_{profile_widget_key}",
     )
     panels_height = st.number_input(
-        "N° pannelli in altezza (verticale)",
+        tr("N° pannelli in altezza (verticale)"),
         min_value=1,
         value=selected_profile["panels_down"] if selected_profile else 3,
         step=1,
@@ -165,13 +165,13 @@ with st.sidebar:
         key=f"panels_down_{profile_widget_key}",
     )
 
-    native_enabled = st.checkbox("Usa risoluzione nativa cabinet", key=f"native_enabled_{profile_widget_key}")
+    native_enabled = st.checkbox(tr("Usa risoluzione nativa cabinet"), key=f"native_enabled_{profile_widget_key}")
     if native_enabled:
-        native_x = st.number_input("Pixel orizzontali cabinet", min_value=1, value=max(1,round(panel_width_mm/pixel_pitch)), key=f"native_x_{profile_widget_key}")
-        native_y = st.number_input("Pixel verticali cabinet", min_value=1, value=max(1,round(panel_height_mm/pixel_pitch)), key=f"native_y_{profile_widget_key}")
+        native_x = st.number_input(tr("Pixel orizzontali cabinet"), min_value=1, value=max(1,round(panel_width_mm/pixel_pitch)), key=f"native_x_{profile_widget_key}")
+        native_y = st.number_input(tr("Pixel verticali cabinet"), min_value=1, value=max(1,round(panel_height_mm/pixel_pitch)), key=f"native_y_{profile_widget_key}")
 
-    with st.expander("Dimensionamento da misure desiderate"):
-        tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0, key="project_width")
+    with st.expander(tr("Dimensionamento da misure desiderate")):
+        tw = st.number_input(tr("Larghezza desiderata (m)"), min_value=0.01, value=4.0, key="project_width")
         th = st.number_input(tr(tr("Altezza desiderata (m)")), min_value=0.01, value=2.25, key="project_height")
         mode = sizing_selector("project_mode")
         nx = cabinet_count(tw * 1000, panel_width_mm, mode)
@@ -181,9 +181,9 @@ with st.sidebar:
         def apply_sizing():
             st.session_state[f"panels_across_{profile_widget_key}"] = nx
             st.session_state[f"panels_down_{profile_widget_key}"] = ny
-        st.button("Applica dimensionamento", on_click=apply_sizing, disabled=nx < 1 or ny < 1)
+        st.button(tr("Applica dimensionamento"), on_click=apply_sizing, disabled=nx < 1 or ny < 1)
         if nx < 1 or ny < 1:
-            st.warning("Nessun cabinet intero rientra nelle misure.")
+            st.warning(tr("Nessun cabinet intero rientra nelle misure."))
 
     if selected_profile:
         st.caption(
@@ -191,14 +191,14 @@ with st.sidebar:
             f"Progetto: {selected_profile['project']}"
         )
 
-    with st.expander("Aggiungi un profilo", icon=":material/add:"):
+    with st.expander(tr("Aggiungi un profilo"), icon=":material/add:"):
         st.caption(
-            "Vengono salvati layout, assorbimento massimo per pannello e schema di cablaggio."
+            tr("Vengono salvati layout, assorbimento massimo per pannello e schema di cablaggio.")
         )
         with st.form("save_panel_profile_form"):
-            profile_name = st.text_input("Nome del pannello")
+            profile_name = st.text_input(tr("Nome del pannello"))
             profile_manufacturer = st.text_input("Produttore")
-            profile_project = st.text_input("Progetto associato")
+            profile_project = st.text_input(tr("Progetto associato"))
             save_profile = st.form_submit_button(
                 "Aggiungi all'archivio", icon=":material/save:"
             )
@@ -229,12 +229,12 @@ with st.sidebar:
 
     if selected_profile:
         with st.expander(
-            "Modifica o duplica il profilo selezionato",
+            tr("Modifica o duplica il profilo selezionato"),
             icon=":material/edit:",
         ):
             with st.form(f"edit_panel_profile_{selected_profile_index}"):
                 edit_name = st.text_input(
-                    "Nome del pannello",
+                    tr("Nome del pannello"),
                     value=selected_profile["name"],
                     key=f"edit_name_{selected_profile_index}",
                 )
@@ -244,14 +244,14 @@ with st.sidebar:
                     key=f"edit_manufacturer_{selected_profile_index}",
                 )
                 edit_project = st.text_input(
-                    "Progetto associato",
+                    tr("Progetto associato"),
                     value=selected_profile["project"],
                     key=f"edit_project_{selected_profile_index}",
                 )
                 size_col1, size_col2 = st.columns(2)
                 with size_col1:
                     edit_width = st.number_input(
-                        "Larghezza (mm)",
+                        tr("Larghezza (mm)"),
                         min_value=1,
                         value=int(selected_profile["width_mm"]),
                         step=10,
@@ -259,7 +259,7 @@ with st.sidebar:
                     )
                 with size_col2:
                     edit_height = st.number_input(
-                        "Altezza (mm)",
+                        tr("Altezza (mm)"),
                         min_value=1,
                         value=int(selected_profile["height_mm"]),
                         step=10,
@@ -269,7 +269,7 @@ with st.sidebar:
                 power_col1, power_col2 = st.columns(2)
                 with power_col1:
                     edit_pitch = st.number_input(
-                        "Pixel pitch (mm)",
+                        tr("Pixel pitch (mm)"),
                         min_value=0.1,
                         value=float(selected_profile["pixel_pitch_mm"]),
                         step=0.5,
@@ -277,7 +277,7 @@ with st.sidebar:
                     )
                 with power_col2:
                     edit_absorption = st.number_input(
-                        "Assorbimento massimo (W)",
+                        tr("Assorbimento massimo (W)"),
                         min_value=1,
                         value=int(selected_profile["max_absorption_w"]),
                         step=10,
@@ -286,7 +286,7 @@ with st.sidebar:
                 layout_col1, layout_col2 = st.columns(2)
                 with layout_col1:
                     edit_panels_across = st.number_input(
-                        "Pannelli orizzontali",
+                        tr("Pannelli orizzontali"),
                         min_value=1,
                         value=selected_profile["panels_across"],
                         step=1,
@@ -294,7 +294,7 @@ with st.sidebar:
                     )
                 with layout_col2:
                     edit_panels_down = st.number_input(
-                        "Pannelli verticali",
+                        tr("Pannelli verticali"),
                         min_value=1,
                         value=selected_profile["panels_down"],
                         step=1,
@@ -331,12 +331,12 @@ with st.sidebar:
                     )
                     st.rerun()
 
-            st.caption("La copia mantiene le specifiche del profilo selezionato.")
+            st.caption(tr("La copia mantiene le specifiche del profilo selezionato."))
             with st.form(
                 f"duplicate_panel_profile_{selected_profile_index}_{len(panel_archive)}"
             ):
                 duplicate_name = st.text_input(
-                    "Nome della copia",
+                    tr("Nome della copia"),
                     value=f"{selected_profile['name']} - copia {len(panel_archive) + 1}",
                     key=f"duplicate_name_{selected_profile_index}_{len(panel_archive)}",
                 )
@@ -362,14 +362,14 @@ with st.sidebar:
 
     if engineering_user.get("role") == "admin":
         st.download_button(
-            "Scarica archivio JSON",
+            tr("Scarica archivio JSON"),
             data=json.dumps(panel_archive, ensure_ascii=False, indent=2),
             file_name="panel_archive.json",
             mime="application/json",
             icon=":material/download:",
         )
         st.caption(
-            "Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository "
+            tr("Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository ")
             "per conservare i profili anche dopo un nuovo deploy."
         )
 
@@ -449,8 +449,8 @@ panel_details = [
     for panel in panel_layout
 ]
 
-st.title("LED wall calculator", icon=":material/dashboard:")
-st.caption("Dimensionamento pannelli, hardware NovaStar e assorbimento elettrico.")
+st.title(tr("LED wall calculator"), icon=":material/dashboard:")
+st.caption(tr("Dimensionamento pannelli, hardware NovaStar e assorbimento elettrico."))
 if selected_profile:
     st.caption(
         f"Profilo: {selected_profile['name']} · {selected_profile['manufacturer']} · "
@@ -461,7 +461,7 @@ layout_tab = st.container()
 
 with layout_tab:
     st.header(tr("project_title"), icon=":material/visibility:")
-    st.caption("Configura la matrice, poi rete e alimentazione. Il disegno è sopra le tre schede operative.")
+    st.caption(tr("Configura la matrice, poi rete e alimentazione. Il disegno è sopra le tre schede operative."))
     preview_col = st.container()
     with preview_col:
         st.subheader(tr("layout"))
@@ -499,7 +499,7 @@ with layout_tab:
             panel_cols[2].metric("Risoluzione pannello", f"{w_px} × {h_px} px")
             panel_cols[3].metric("Pixel per pannello", f"{panel_pixels_total:,}")
 
-        with st.expander("Assorbimento elettrico massimo", expanded=True, icon=":material/analytics:"):
+        with st.expander(tr("Assorbimento elettrico massimo"), expanded=True, icon=":material/analytics:"):
             if total_max_absorption_w is not None:
                 power_cols = st.columns(3)
                 power_cols[0].metric(
@@ -514,32 +514,32 @@ with layout_tab:
                     "La stima non include controller, alimentatori o altri apparati."
                 )
             else:
-                st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
+                st.info(tr("Inserisci l'assorbimento massimo per pannello nella barra laterale."))
 
-        with st.expander("Distanza di visione e geometria", expanded=True):
+        with st.expander(tr("Distanza di visione e geometria"), expanded=True):
             minimum, _ = viewing_distances(pixel_pitch)
             cols = st.columns(3)
             cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
             cols[1].metric("Aspect ratio", f"{wall_width_m / wall_height_m:.3f}:1")
             cols[2].metric("Distanza minima", f"{minimum:.2f} m")
-            st.caption("Stime indicative, dipendenti da contenuto e osservatore.")
-            weight = st.number_input("Peso per cabinet (kg; 0 = non noto)", min_value=0.0, value=0.0)
+            st.caption(tr("Stime indicative, dipendenti da contenuto e osservatore."))
+            weight = st.number_input(tr("Peso per cabinet (kg; 0 = non noto)"), min_value=0.0, value=0.0)
             if weight:
-                st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
+                st.metric(tr("Peso totale cabinet, esclusa struttura"), f"{weight * panel_count:.1f} kg")
 
-        with st.expander("Consumi e costi energetici", expanded=True):
-            fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35, key="project_fraction")
-            hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
-            days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
-            tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28, key="project_tariff")
+        with st.expander(tr("Consumi e costi energetici"), expanded=True):
+            fraction = st.slider(tr("Assorbimento medio stimato (% del massimo)"), 0, 100, 35, key="project_fraction")
+            hours = st.number_input(tr("Ore al giorno"), min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
+            days = st.number_input(tr("Giorni all'anno"), min_value=0, max_value=366, value=365)
+            tariff = st.number_input(tr("Tariffa energia (€/kWh)"), min_value=0.0, value=0.28, key="project_tariff")
             if total_max_absorption_w is not None:
                 kwh, cost = annual_energy(total_max_absorption_w, fraction / 100, hours, days, tariff)
                 cols = st.columns(2)
                 cols[0].metric("Consumo annuale stimato", f"{kwh:,.1f} kWh")
                 cols[1].metric("Costo annuale stimato", f"€ {cost:,.2f}")
             else:
-                st.info("Inserisci la potenza massima del cabinet.")
-            st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
+                st.info(tr("Inserisci la potenza massima del cabinet."))
+            st.caption(tr("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari."))
 
     matrix_controls = matrix_tab.container(border=True)
     network_controls = network_tab.container(border=True)
@@ -632,12 +632,12 @@ with layout_tab:
     matrix_model_for_usage = wiring_plan["matrix_model"]
     port_assignments_for_usage = list(wiring_plan["port_assignments"])
     with matrix_section.expander(
-        "Matrice MCTRL e porte Main/Backup",
+        tr("Matrice MCTRL e porte Main/Backup"),
         icon=":material/settings_input_component:",
         expanded=True,
     ):
         st.caption(
-            "Seleziona prima il modello: puoi assegnare solo le uscite presenti nella "
+            tr("Seleziona prima il modello: puoi assegnare solo le uscite presenti nella ")
             "configurazione della matrice come M (Main/primaria) o B (backup)."
         )
         recommended_models = [controller["model"] for controller in recommendations]
@@ -660,7 +660,7 @@ with layout_tab:
                     default_model_index
                 ]
             matrix_model = st.selectbox(
-                "Matrice MCTRL",
+                tr("Matrice MCTRL"),
                 options=matrix_options,
                 index=default_model_index,
                 key=matrix_widget_key,
@@ -699,7 +699,7 @@ with layout_tab:
             ]
             if network_segment_ids:
                 st.caption(
-                    "Collega ogni uscita della matrice a un segmento: scegli prima "
+                    tr("Collega ogni uscita della matrice a un segmento: scegli prima ")
                     "il ruolo M/B e poi il segmento S1, S2, S3…"
                 )
                 port_rows = []
@@ -768,12 +768,12 @@ with layout_tab:
                             }
                         )
                 if st.button(
-                    "Applica collegamenti porte",
+                    tr("Applica collegamenti porte"),
                     key=f"apply_matrix_ports_{profile_widget_key}",
                 ):
                     if incomplete_ports:
                         st.error(
-                            "Seleziona un segmento per le porte: "
+                            tr("Seleziona un segmento per le porte: ")
                             + ", ".join(incomplete_ports)
                         )
                     else:
@@ -791,18 +791,18 @@ with layout_tab:
                             )
             else:
                 st.info(
-                    "Crea prima un segmento di rete: potrai poi collegarlo "
+                    tr("Crea prima un segmento di rete: potrai poi collegarlo ")
                     "direttamente alle porte Ethernet della matrice."
                 )
         else:
             st.warning(
-                "Non ci sono matrici MCTRL consigliate per la risoluzione corrente."
+                tr("Non ci sono matrici MCTRL consigliate per la risoluzione corrente.")
             )
 
     matrix_usage_section = matrix_section.container()
 
     with route_section.expander(
-        "Punto d'ingresso e percorso rete",
+        tr("Punto d'ingresso e percorso rete"),
         icon=":material/hub:",
         expanded=True,
     ):
@@ -814,7 +814,7 @@ with layout_tab:
             else:
                 st.warning(notice_text)
         st.caption(
-            "Ogni segmento raggruppa i pannelli attraversati da una porta. "
+            tr("Ogni segmento raggruppa i pannelli attraversati da una porta. ")
             "Le porte M e B dello stesso segmento seguono la stessa sequenza."
         )
         existing_segments = wiring_plan["network_segments"]
@@ -823,7 +823,7 @@ with layout_tab:
         if st.session_state.get(selected_segment_widget_key) not in segment_options:
             st.session_state[selected_segment_widget_key] = "Nuovo segmento"
         selected_segment_option = st.selectbox(
-            "Segmento da configurare",
+            tr("Segmento da configurare"),
             options=segment_options,
             key=selected_segment_widget_key,
         )
@@ -862,9 +862,9 @@ with layout_tab:
             if panel_id not in panels_used_by_other_segments
         ]
         if not available_panel_ids:
-            st.info("Tutti i pannelli del layout sono già assegnati ad altri segmenti.")
+            st.info(tr("Tutti i pannelli del layout sono già assegnati ad altri segmenti."))
         selected_segment_panels = st.multiselect(
-            "Pannelli e ordine del percorso",
+            tr("Pannelli e ordine del percorso"),
             options=available_panel_ids,
             default=(
                 [
@@ -901,7 +901,7 @@ with layout_tab:
                 matrix_ethernet_port_count,
             )
             with matrix_usage_section:
-                st.subheader("Utilizzo porte Ethernet")
+                st.subheader(tr("Utilizzo porte Ethernet"))
                 st.caption(
                     f"Capacità di riferimento: {ETHERNET_PORT_PIXEL_CAPACITY:,} pixel per porta. "
                     "Il carico si aggiorna mentre selezioni i pannelli."
@@ -938,10 +938,10 @@ with layout_tab:
                         for usage in over_capacity
                     )
                     st.warning(
-                        "Capacità di 650.000 pixel superata: " + port_warnings
+                        tr("Capacità di 650.000 pixel superata: ") + port_warnings
                     )
         selected_preset = st.selectbox(
-            "Template cablaggio rete", options=list(NETWORK_ROUTE_PRESETS),
+            tr("Template cablaggio rete"), options=list(NETWORK_ROUTE_PRESETS),
             index=list(NETWORK_ROUTE_PRESETS).index(editing_segment["preset"] if editing_segment else "manual"),
             format_func=lambda p: NETWORK_ROUTE_PRESETS[p]["label"],
             key=f"network_preset_{profile_widget_key}_{segment_widget_suffix}",
@@ -974,13 +974,13 @@ with layout_tab:
             if st.session_state.get(entry_panel_widget_key) not in selected_segment_panels:
                 st.session_state[entry_panel_widget_key] = saved_entry_panel
             entry_panel_id = st.selectbox(
-                "Pannello di ingresso",
+                tr("Pannello di ingresso"),
                 options=selected_segment_panels,
                 key=entry_panel_widget_key,
                 help="Selezionalo qui o usa il pulsante per indicarlo direttamente sul layout.",
             )
             st.button(
-                "Scegli ingresso cliccando sul layout",
+                tr("Scegli ingresso cliccando sul layout"),
                 icon=":material/ads_click:",
                 disabled=not selected_segment_panels,
                 on_click=arm_entry_selection,
@@ -997,13 +997,13 @@ with layout_tab:
                 == segment_id
             ):
                 st.info(
-                    "Clicca un pannello appartenente a questo segmento nel layout a sinistra."
+                    tr("Clicca un pannello appartenente a questo segmento nel layout a sinistra.")
                 )
         else:
             entry_panel_id = None
-            st.info("Seleziona prima i pannelli del segmento.")
+            st.info(tr("Seleziona prima i pannelli del segmento."))
         if st.button(
-            "Salva percorso rete",
+            tr("Salva percorso rete"),
             key=f"save_network_segment_{profile_widget_key}",
             disabled=(
                 not segment_id
@@ -1075,12 +1075,12 @@ with layout_tab:
             )
             segment_to_remove_field, segment_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
             segment_to_remove = segment_to_remove_field.selectbox(
-                "Segmento da eliminare",
+                tr("Segmento da eliminare"),
                 options=[segment["id"] for segment in wiring_plan["network_segments"]],
                 key=f"remove_network_segment_select_{profile_widget_key}",
             )
             if segment_to_remove_action.button(
-                "Elimina segmento",
+                tr("Elimina segmento"),
                 width="stretch",
                 key=f"remove_network_segment_{profile_widget_key}",
             ):
@@ -1098,7 +1098,7 @@ with layout_tab:
                 st.session_state[wiring_state_key] = wiring_plan
                 st.rerun()
         else:
-            st.caption("Nessun segmento di rete configurato.")
+            st.caption(tr("Nessun segmento di rete configurato."))
 
     network_segments_for_canvas = [
         segment
@@ -1119,7 +1119,7 @@ with layout_tab:
 
     network_action_key = f"wiring_network_action_{profile_widget_key}"
     network_action = network_points_section.selectbox(
-        "Punti di rete",
+        tr("Punti di rete"),
         options=["view", "add_network"],
         format_func=lambda value: (
             "Esplora rete" if value == "view" else "Aggiungi punto rete sul layout"
@@ -1128,7 +1128,7 @@ with layout_tab:
     )
     if network_action == "add_network":
         network_points_section.info(
-            "Clicca sul layout a sinistra per posizionare un punto rete."
+            tr("Clicca sul layout a sinistra per posizionare un punto rete.")
         )
 
     existing_power_points = [
@@ -1143,20 +1143,20 @@ with layout_tab:
     available_source_panels = [
         panel_id for panel_id in panel_ids if panel_id not in occupied_source_panels
     ]
-    power_section.markdown("**1. Selezione ingresso**")
-    power_section.caption("Scegli il cabinet su cui arriva l’alimentazione e crea il punto di ingresso, oppure usa un ingresso già presente.")
+    power_section.markdown(tr("**1. Selezione ingresso**"))
+    power_section.caption(tr("Scegli il cabinet su cui arriva l’alimentazione e crea il punto di ingresso, oppure usa un ingresso già presente."))
     if available_source_panels:
         source_panel_widget_key = f"power_source_panel_{profile_widget_key}"
         if st.session_state.get(source_panel_widget_key) not in available_source_panels:
             st.session_state[source_panel_widget_key] = available_source_panels[0]
         source_field, source_action = power_section.columns([3, 2], vertical_alignment="bottom")
         source_panel_id = source_field.selectbox(
-            "Cabinet di ingresso",
+            tr("Cabinet di ingresso"),
             options=available_source_panels,
             key=source_panel_widget_key,
         )
         if source_action.button(
-            "Crea ingresso di alimentazione",
+            tr("Crea ingresso di alimentazione"),
             width="stretch",
             key=f"add_power_source_{profile_widget_key}",
         ):
@@ -1181,11 +1181,11 @@ with layout_tab:
             st.rerun()
     else:
         power_section.caption(
-            "Tutti i pannelli hanno già un punto sorgente di corrente."
+            tr("Tutti i pannelli hanno già un punto sorgente di corrente.")
         )
 
     with power_section.expander(
-        "Configurazione circuito",
+        tr("Configurazione circuito"),
         icon=":material/electrical_services:",
         expanded=True,
     ):
@@ -1203,7 +1203,7 @@ with layout_tab:
         ):
             st.session_state[selected_power_segment_key] = "Nuovo segmento"
         selected_power_segment = st.selectbox(
-            "Segmento elettrico da configurare",
+            tr("Segmento elettrico da configurare"),
             options=power_segment_options,
             key=selected_power_segment_key,
         )
@@ -1253,12 +1253,12 @@ with layout_tab:
                     else source_point_ids[0]
                 )
             source_point_id = st.selectbox(
-                "Ingresso di alimentazione",
+                tr("Ingresso di alimentazione"),
                 options=source_point_ids,
                 key=source_point_widget_key,
             )
         else:
-            st.info("Aggiungi un punto di corrente sul layout da usare come sorgente.")
+            st.info(tr("Aggiungi un punto di corrente sul layout da usare come sorgente."))
 
         panels_used_by_other_power_segments = {
             panel_id
@@ -1276,7 +1276,7 @@ with layout_tab:
         ]
         if not available_power_panel_ids:
             st.info(
-                "Tutti i pannelli del layout sono già assegnati ad altri segmenti elettrici."
+                tr("Tutti i pannelli del layout sono già assegnati ad altri segmenti elettrici.")
             )
         source_point = next((point for point in wiring_plan["points"] if point["id"] == source_point_id), None)
         source_cabinet = find_panel_at(panel_layout, source_point["x"], source_point["y"]) if source_point else None
@@ -1287,35 +1287,35 @@ with layout_tab:
             preferred_entry = editing_power_segment.get("entry_panel_id") if editing_power_segment else source_cabinet
             if st.session_state.get(power_entry_widget_key) not in entry_options:
                 st.session_state[power_entry_widget_key] = preferred_entry if preferred_entry in entry_options else entry_options[0]
-            power_entry_panel_id = st.selectbox("Primo cabinet del circuito", entry_options, key=power_entry_widget_key)
-        st.markdown("**2. Selezione cabinet**")
-        st.caption("Seleziona gli altri cabinet nell’ordine in cui devono essere alimentati. Il primo cabinet viene incluso automaticamente.")
+            power_entry_panel_id = st.selectbox(tr("Primo cabinet del circuito"), entry_options, key=power_entry_widget_key)
+        st.markdown(tr("**2. Selezione cabinet**"))
+        st.caption(tr("Seleziona gli altri cabinet nell’ordine in cui devono essere alimentati. Il primo cabinet viene incluso automaticamente."))
         other_options = [pid for pid in available_power_panel_ids if pid != power_entry_panel_id]
         other_key = f"power_other_panels_{profile_widget_key}_{power_widget_suffix}"
         if other_key in st.session_state:
             st.session_state[other_key] = [pid for pid in st.session_state[other_key] if pid in other_options]
         other_panels = st.multiselect(
-            "Cabinet successivi", other_options,
+            tr("Cabinet successivi"), other_options,
             default=[pid for pid in editing_power_segment["panel_ids"] if pid in other_options] if editing_power_segment else [],
             key=other_key, disabled=power_entry_panel_id is None,
         )
         selected_power_panels = [power_entry_panel_id, *other_panels] if power_entry_panel_id else []
         preset_field, circuit_action = st.columns([3, 2], vertical_alignment="bottom")
         selected_power_preset = preset_field.selectbox(
-            "Template cablaggio potenza", options=list(NETWORK_ROUTE_PRESETS),
+            tr("Template cablaggio potenza"), options=list(NETWORK_ROUTE_PRESETS),
             index=list(NETWORK_ROUTE_PRESETS).index(editing_power_segment["preset"] if editing_power_segment else "manual"),
             format_func=lambda p: NETWORK_ROUTE_PRESETS[p]["label"],
             key=f"power_preset_{profile_widget_key}_{power_widget_suffix}",
         )
-        st.markdown("**3. Verifica e salva**")
+        st.markdown(tr("**3. Verifica e salva**"))
         if selected_power_panels:
             st.write(" → ".join(order_network_panels(panel_layout, selected_power_panels, selected_power_preset, power_entry_panel_id)))
-            st.metric("Cabinet nel circuito", len(selected_power_panels))
+            st.metric(tr("Cabinet nel circuito"), len(selected_power_panels))
             if max_absorption_per_panel_w:
-                st.metric("Potenza massima circuito", f"{len(selected_power_panels)*max_absorption_per_panel_w:,.0f} W")
+                st.metric(tr("Potenza massima circuito"), f"{len(selected_power_panels)*max_absorption_per_panel_w:,.0f} W")
 
         if circuit_action.button(
-            "Salva segmento di alimentazione",
+            tr("Salva segmento di alimentazione"),
             width="stretch",
             key=f"save_power_segment_{profile_widget_key}",
             disabled=(
@@ -1384,12 +1384,12 @@ with layout_tab:
             )
             power_segment_to_remove_field, power_segment_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
             power_segment_to_remove = power_segment_to_remove_field.selectbox(
-                "Segmento elettrico da eliminare",
+                tr("Segmento elettrico da eliminare"),
                 options=[segment["id"] for segment in existing_power_segments],
                 key=f"remove_power_segment_select_{profile_widget_key}",
             )
             if power_segment_to_remove_action.button(
-                "Elimina segmento elettrico",
+                tr("Elimina segmento elettrico"),
                 width="stretch",
                 key=f"remove_power_segment_{profile_widget_key}",
             ):
@@ -1403,7 +1403,7 @@ with layout_tab:
                 )
                 st.rerun()
         else:
-            st.caption("Nessun segmento di alimentazione configurato.")
+            st.caption(tr("Nessun segmento di alimentazione configurato."))
 
     power_segments_for_canvas = [
         segment
@@ -1448,12 +1448,12 @@ with layout_tab:
                     st.session_state[remove_point_key] = point_options[0]
                 point_id_to_remove_field, point_id_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
                 point_id_to_remove = point_id_to_remove_field.selectbox(
-                    "Punto da rimuovere",
+                    tr("Punto da rimuovere"),
                     options=point_options,
                     key=remove_point_key,
                 )
                 if point_id_to_remove_action.button(
-                    "Rimuovi punto",
+                    tr("Rimuovi punto"),
                     width="stretch",
                     key=f"remove_point_{profile_widget_key}_{point_kind}",
                 ):
@@ -1474,7 +1474,7 @@ with layout_tab:
                     dependencies = [*dependent_routes, *dependent_power_segments]
                     if dependencies:
                         st.error(
-                            "Rimuovi prima i collegamenti che usano il punto: "
+                            tr("Rimuovi prima i collegamenti che usano il punto: ")
                             + ", ".join(dependencies)
                         )
                     else:
@@ -1501,12 +1501,12 @@ with layout_tab:
                     st.session_state[remove_route_key] = route_options[0]
                 route_id_to_remove_field, route_id_to_remove_action = st.columns([3, 2], vertical_alignment="bottom")
                 route_id_to_remove = route_id_to_remove_field.selectbox(
-                    "Percorso da rimuovere",
+                    tr("Percorso da rimuovere"),
                     options=route_options,
                     key=remove_route_key,
                 )
                 if route_id_to_remove_action.button(
-                    "Rimuovi percorso",
+                    tr("Rimuovi percorso"),
                     width="stretch",
                     key=f"remove_route_{profile_widget_key}_{point_kind}",
                 ):
@@ -1520,7 +1520,7 @@ with layout_tab:
                     ]
                     st.session_state[wiring_state_key] = wiring_plan
             else:
-                st.caption("Nessun percorso cavo inserito.")
+                st.caption(tr("Nessun percorso cavo inserito."))
 
     panel_by_id = {str(panel["id"]): panel for panel in panel_layout}
     point_by_id = {point["id"]: point for point in wiring_plan["points"]}
@@ -1734,7 +1734,7 @@ with layout_tab:
 
     with preview_legend_section:
         st.caption(
-            "Corrente: rosso · Rete: azzurro (Main continua, Backup tratteggiata). "
+            tr("Corrente: rosso · Rete: azzurro (Main continua, Backup tratteggiata). ")
             "IN indica il pannello d'ingresso del segmento."
         )
 
@@ -1752,30 +1752,30 @@ with layout_tab:
     ).strip("-_") or "schema-led-wall"
     pdf_filename = f"{pdf_filename}-{time.time_ns()}"
     with export_section:
-        st.subheader("Salva progetto anonimo")
+        st.subheader(tr("Salva progetto anonimo"))
         if engineering_user["pdf"]:
             st.download_button(
-                "Scarica PDF (layout e schemi)",
+                tr("Scarica PDF (layout e schemi)"),
                 data=build_project_pdf(canvas_data, title=f"Schema LED wall - {environment} - {maintenance}"),
                 file_name="schema-led-wall.pdf",
                 mime="application/pdf",
                 icon=":material/picture_as_pdf:",
                 key=f"download_project_pdf_{profile_widget_key}",
-                on_click=lambda: log.info("pdf download user=%s", engineering_user["username"]),
+                on_click=lambda: log.info(tr("pdf download user=%s"), engineering_user["username"]),
             )
         else:
-            st.info("Download PDF riservato agli utenti con permesso di esportazione.")
+            st.info(tr("Download PDF riservato agli utenti con permesso di esportazione."))
 
     with export_section:
         if pricing_view(engineering_user):
             st.divider()
             st.subheader(tr("Salva preventivo"))
-            customer = st.text_input("Ragione sociale", key="quote_customer")
-            installation = st.text_area("Installazione - descrizione", key="quote_installation")
-            installation_price = st.number_input("Prezzo vendita installazione (€)", min_value=0.0, key="quote_installation_price")
-            spare_percent = st.number_input("Spare part (%)", min_value=0.0, max_value=100.0, key="quote_spare_percent")
-            spare_price = st.number_input("Spare part - importo vendita (€)", min_value=0.0, key="quote_spare_price")
-            notes = st.text_area("Note", key="quote_notes")
+            customer = st.text_input(tr("Ragione sociale"), key="quote_customer")
+            installation = st.text_area(tr("Installazione - descrizione"), key="quote_installation")
+            installation_price = st.number_input(tr("Prezzo vendita installazione (€)"), min_value=0.0, key="quote_installation_price")
+            spare_percent = st.number_input(tr("Spare part (%)"), min_value=0.0, max_value=100.0, key="quote_spare_percent")
+            spare_price = st.number_input(tr("Spare part - importo vendita (€)"), min_value=0.0, key="quote_spare_price")
+            notes = st.text_area(tr("Note"), key="quote_notes")
             model = matrix_model_for_usage
             matrix_cost = pricing_value(f"matrix_cost_{model}", matrix_base_cost(model)) if model else 0.0
             if model and pricing_view(engineering_user):
@@ -1786,18 +1786,18 @@ with layout_tab:
             cabinet_sale = sale_amount(cabinet_cost(product_code), pricing_value("pricing_markup"))
             matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
             total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price))
-            st.metric("Totale preventivo (IVA esclusa)", f"€ {total_sale:,.2f}")
+            st.metric(tr("Totale preventivo (IVA esclusa)"), f"€ {total_sale:,.2f}")
             if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
-                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name="preventivo-led-wall.pdf", mime="application/pdf")
+                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name="preventivo-led-wall.pdf", mime="application/pdf")
             else:
-                st.caption("Compila ragione sociale e prezzi dei componenti per esportare il preventivo.")
+                st.caption(tr("Compila ragione sociale e prezzi dei componenti per esportare il preventivo."))
 
     with save_section:
-        st.subheader("Salvataggio schema")
+        st.subheader(tr("Salvataggio schema"))
         save_profile_index_field, save_profile_index_action = st.columns([3, 2], vertical_alignment="bottom")
         save_profile_index = save_profile_index_field.selectbox(
-            "Progetto in cui salvare lo schema",
+            tr("Progetto in cui salvare lo schema"),
             options=profile_options,
             index=(
                 profile_options.index(selected_profile_index)
@@ -1812,7 +1812,7 @@ with layout_tab:
         )
         if save_profile:
             if save_profile_index_action.button(
-                "Salva schema di cablaggio nel progetto",
+                tr("Salva schema di cablaggio nel progetto"),
                 width="stretch",
                 icon=":material/save:",
                 key=f"save_wiring_{profile_widget_key}",
@@ -1841,23 +1841,23 @@ with layout_tab:
                     st.rerun()
         else:
             st.info(
-                "Per conservare lo schema di cablaggio, salva un profilo progetto "
+                tr("Per conservare lo schema di cablaggio, salva un profilo progetto ")
                 "dalla barra laterale."
             )
 
 
 
 with st.expander(tr('hardware_info'), expanded=False):
-    st.header("Configurazione matrice", icon=":material/settings:")
+    st.header(tr("Configurazione matrice"), icon=":material/settings:")
     with st.container(border=True):
-        st.subheader("Riepilogo tecnico")
+        st.subheader(tr("Riepilogo tecnico"))
         st.dataframe(
             pd.DataFrame(summary_data),
             width="stretch",
             hide_index=True,
         )
 
-    st.subheader("Matrici NovaStar MCTRL consigliate", icon=":material/build:")
+    st.subheader(tr("Matrici NovaStar MCTRL consigliate"), icon=":material/build:")
     if recommendations:
         for controller in recommendations:
             with st.container(border=True):
@@ -1892,12 +1892,12 @@ with st.expander(tr('hardware_info'), expanded=False):
             icon=":material/warning:",
         )
     st.caption(
-        "Dati hardware indicativi: verificare sempre le specifiche nel "
+        tr("Dati hardware indicativi: verificare sempre le specifiche nel ")
         "[catalogo ufficiale NovaStar](https://www.novastar.tech)."
     )
 
 with st.expander(tr('panel_details'), expanded=False):
-    st.header("Dettaglio pannelli", icon=":material/table_chart:")
+    st.header(tr("Dettaglio pannelli"), icon=":material/table_chart:")
     st.dataframe(
         pd.DataFrame(panel_details),
         width="stretch",
