@@ -72,14 +72,16 @@ def pricing_value(key, default=None):
     return st.session_state.get(key, config.get(key, default))
 
 
-def pricing_settings(user):
+def pricing_settings(user, product_code=None):
     if not pricing_admin(user):
         return
     with st.sidebar.expander("Configurazione commerciale"):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
-        st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
-        for code, product in PRODUCTS.items():
-            st.number_input(f"Costo acquisto {code} (€/m²)", min_value=0.0, value=float(pricing_value("cost_m2_" + code, product["cost_m2"])), step=1.0, key="cost_m2_" + code)
+        if product_code in PRODUCTS:
+            product = PRODUCTS[product_code]
+            st.number_input(f"Costo acquisto {product_code} (€/m²)", min_value=0.0, value=float(pricing_value("cost_m2_" + product_code, product["cost_m2"])), step=1.0, key="cost_m2_" + product_code)
+        else:
+            st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
         st.number_input("Ricarico (%)", min_value=0.0, value=float(pricing_value("pricing_markup")), step=1.0, key="pricing_markup")
         st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
 
@@ -163,6 +165,7 @@ def commercial(user=None):
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
         st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
     product = matching_product(cw, ch, pitch, environment)
+    pricing_settings(user, product)
     render_sale_price(user, nx*ny, product)
     monitor_comparison(nx*cw/1000, ny*ch/1000)
     st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
@@ -205,7 +208,6 @@ def portal():
             st.rerun()
     if area.startswith("Commerciale"):
         commercial_user = google_user or (None if google_logged_in else st.session_state.get("portal_user"))
-        pricing_settings(commercial_user)
         commercial(commercial_user)
         render_footer()
         st.stop()
@@ -214,7 +216,6 @@ def portal():
             log.info("google login user=%s", google_user["username"])
             st.session_state["google_audit_user"] = google_user["username"]
         st.sidebar.caption("Accesso Google: " + google_user["username"])
-        pricing_settings(google_user)
         return google_user
     if google_logged_in:
         st.error("Account Google non autorizzato o email non verificata.")
@@ -230,7 +231,6 @@ def portal():
         if account.get("role") == user["role"]:
             user["pdf"] = account.get("pdf", False) is True
             st.sidebar.caption("Accesso: " + user["username"])
-            pricing_settings(user)
             return user
         st.session_state.pop("portal_user", None)
     st.title("Area progetto riservata")
