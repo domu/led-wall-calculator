@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
 from ui_text import render_footer, sizing_selector, tr
-from access_portal import portal, render_sale_price, pricing_admin, log
+from access_portal import portal, render_sale_price, pricing_admin, pricing_view, pricing_value, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
     calculate_total_max_absorption,
@@ -1748,7 +1748,7 @@ with layout_tab:
             st.info("Download PDF riservato agli utenti con permesso di esportazione.")
 
     with export_section:
-        if pricing_admin(engineering_user):
+        if pricing_view(engineering_user):
             st.divider()
             st.subheader("Salva preventivo")
             customer = st.text_input("Ragione sociale", key="quote_customer")
@@ -1758,15 +1758,15 @@ with layout_tab:
             spare_price = st.number_input("Spare part - importo vendita (€)", min_value=0.0, key="quote_spare_price")
             notes = st.text_area("Note", key="quote_notes")
             model = matrix_model_for_usage
-            matrix_cost = 0.0
-            if model:
+            matrix_cost = pricing_value(f"matrix_cost_{model}") if model else 0.0
+            if model and pricing_admin(engineering_user):
                 with st.expander("Costo matrice (riservato admin)"):
-                    matrix_cost = st.number_input(f"Costo acquisto {model} (€)", min_value=0.0, key=f"matrix_cost_{model}")
+                    matrix_cost = st.number_input(f"Costo acquisto {model} (€)", min_value=0.0, value=float(matrix_cost), key=f"matrix_cost_{model}")
             from decimal import Decimal, ROUND_HALF_UP
             def sale_amount(cost, markup):
                 return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            cabinet_sale = sale_amount(st.session_state.get("pricing_cost", 0), st.session_state.get("pricing_markup", 0))
-            matrix_sale = sale_amount(matrix_cost, st.session_state.get("pricing_matrix_markup", 0))
+            cabinet_sale = sale_amount(pricing_value("pricing_cost"), pricing_value("pricing_markup"))
+            matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
             total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price))
             st.metric("Totale preventivo (IVA esclusa)", f"€ {total_sale:,.2f}")
             if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
