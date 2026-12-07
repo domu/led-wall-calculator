@@ -360,17 +360,18 @@ with st.sidebar:
     if "panel_archive_notice" in st.session_state:
         st.success(st.session_state.pop("panel_archive_notice"))
 
-    st.download_button(
-        "Scarica archivio JSON",
-        data=json.dumps(panel_archive, ensure_ascii=False, indent=2),
-        file_name="panel_archive.json",
-        mime="application/json",
-        icon=":material/download:",
-    )
-    st.caption(
-        "Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository "
-        "per conservare i profili anche dopo un nuovo deploy."
-    )
+    if engineering_user.get("role") == "admin":
+        st.download_button(
+            "Scarica archivio JSON",
+            data=json.dumps(panel_archive, ensure_ascii=False, indent=2),
+            file_name="panel_archive.json",
+            mime="application/json",
+            icon=":material/download:",
+        )
+        st.caption(
+            "Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository "
+            "per conservare i profili anche dopo un nuovo deploy."
+        )
 
     st.markdown("---")
     st.caption(f"Versione applicazione: v{APP_VERSION}")
