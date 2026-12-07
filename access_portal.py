@@ -70,8 +70,14 @@ GOOGLE_ROLES = {
 def portal():
     st.sidebar.title("LED Wall Designer")
     area = st.sidebar.radio("Area di lavoro", ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
+    try:
+        auth = st.secrets["auth"]
+        google_configured = all(auth.get(k) for k in ("client_id", "client_secret", "cookie_secret", "redirect_uri", "server_metadata_url"))
+    except (KeyError, FileNotFoundError):
+        google_configured = False
+    google_logged_in = google_configured and bool(getattr(st.user, "is_logged_in", False))
     google_user = None
-    if st.user.is_logged_in:
+    if google_logged_in:
         email = str(st.user.get("email", "")).lower()
         if st.user.get("email_verified") is True and email in GOOGLE_ROLES:
             google_user = {"username": email, "role": GOOGLE_ROLES[email], "pdf": True}
@@ -93,7 +99,7 @@ def portal():
             st.session_state["google_audit_user"] = google_user["username"]
         st.sidebar.caption("Accesso Google: " + google_user["username"])
         return google_user
-    if st.user.is_logged_in:
+    if google_logged_in:
         st.error("Account Google non autorizzato o email non verificata.")
         st.stop()
     try:
@@ -109,10 +115,6 @@ def portal():
             return user
         st.session_state.pop("portal_user", None)
     st.title("Area progetto riservata")
-    try:
-        google_configured = bool(st.secrets["auth"]["client_id"])
-    except (KeyError, FileNotFoundError):
-        google_configured = False
     if google_configured:
         if st.button("Accedi con Google", type="primary"):
             st.login()
