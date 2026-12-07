@@ -19,7 +19,7 @@ def authenticate(username, password, accounts):
         salt = bytes.fromhex(account["salt"])
         expected = bytes.fromhex(account["password_hash"])
         actual = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600000)
-        if hmac.compare_digest(actual, expected) and account.get("role") in ("technician", "admin"):
+        if hmac.compare_digest(actual, expected) and account.get("role") in ("technician", "admin", "commercial"):
             return {"username": username, "role": account["role"], "pdf": account.get("pdf", False) is True}
     except (ValueError, KeyError, TypeError):
         pass
@@ -57,21 +57,33 @@ def pricing_admin(user):
     return bool(user and user.get("role") == "admin" and user.get("username") in ("admin", "davide.pedrettibiagioni@gmail.com"))
 
 
+def pricing_view(user):
+    return pricing_admin(user) or bool(user and user.get("role") == "commercial")
+
+
+def pricing_value(key, default=0.0):
+    try:
+        config = st.secrets.get("pricing", {})
+    except (KeyError, AttributeError, FileNotFoundError):
+        config = {}
+    return st.session_state.get(key, config.get(key, default))
+
+
 def pricing_settings(user):
     if not pricing_admin(user):
         return
     with st.sidebar.expander("Configurazione commerciale"):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
-        st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=0.0, step=1.0, key="pricing_cost")
-        st.number_input("Ricarico (%)", min_value=0.0, value=0.0, step=1.0, key="pricing_markup")
-        st.number_input("Ricarico matrici (%)", min_value=0.0, value=0.0, step=1.0, key="pricing_matrix_markup")
+        st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=float(pricing_value("pricing_cost")), step=1.0, key="pricing_cost")
+        st.number_input("Ricarico (%)", min_value=0.0, value=float(pricing_value("pricing_markup")), step=1.0, key="pricing_markup")
+        st.number_input("Ricarico matrici (%)", min_value=0.0, value=float(pricing_value("pricing_matrix_markup")), step=1.0, key="pricing_matrix_markup")
 
 
 def render_sale_price(user, count):
-    if not pricing_admin(user):
+    if not pricing_view(user):
         return
-    cost = st.session_state.get("pricing_cost", 0.0)
-    markup = st.session_state.get("pricing_markup", 0.0)
+    cost = pricing_value("pricing_cost")
+    markup = pricing_value("pricing_markup")
     if cost <= 0:
         return
     from decimal import Decimal, ROUND_HALF_UP
@@ -186,6 +198,7 @@ def portal():
         if account.get("role") == user["role"]:
             user["pdf"] = account.get("pdf", False) is True
             st.sidebar.caption("Accesso: " + user["username"])
+            pricing_settings(user)
             return user
         st.session_state.pop("portal_user", None)
     st.title("Area progetto riservata")
