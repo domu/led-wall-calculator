@@ -441,29 +441,26 @@ if selected_profile:
     )
 
 overview_tab, hardware_tab, layout_tab, details_tab = st.tabs(
-    ["Riepilogo", "Hardware", "Layout", "Dettaglio"]
+    ["Riepilogo", "Matrice", "Layout", "Dettaglio"]
 )
 
 with overview_tab:
     st.header("Dimensionamento LED wall", icon=":material/dashboard:")
-    with st.container(border=True):
-        st.subheader("Configurazione", icon=":material/tune:")
+    with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
         wall_cols = st.columns(4)
         wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
         wall_cols[1].metric("Dimensioni", f"{wall_width_m:.2f} × {wall_height_m:.2f} m")
         wall_cols[2].metric("Risoluzione", f"{total_width_px} × {total_height_px} px")
         wall_cols[3].metric("Pixel totali", f"{total_pixels:,}")
 
-    with st.container(border=True):
-        st.subheader("Specifiche pannello", icon=":material/bar_chart:")
+    with st.expander("Specifiche pannello", expanded=True, icon=":material/bar_chart:"):
         panel_cols = st.columns(4)
         panel_cols[0].metric("Dimensioni", f"{panel_width_mm} × {panel_height_mm} mm")
         panel_cols[1].metric("Pixel pitch", f"{pixel_pitch:g} mm")
         panel_cols[2].metric("Risoluzione pannello", f"{w_px} × {h_px} px")
         panel_cols[3].metric("Pixel per pannello", f"{panel_pixels_total:,}")
 
-    with st.container(border=True):
-        st.subheader("Assorbimento elettrico massimo", icon=":material/analytics:")
+    with st.expander("Assorbimento elettrico massimo", expanded=True, icon=":material/analytics:"):
         if total_max_absorption_w is not None:
             power_cols = st.columns(3)
             power_cols[0].metric(
@@ -480,8 +477,7 @@ with overview_tab:
         else:
             st.info("Inserisci l'assorbimento massimo per pannello nella barra laterale.")
 
-    with st.container(border=True):
-        st.subheader("Distanza di visione e geometria")
+    with st.expander("Distanza di visione e geometria", expanded=True):
         minimum, _ = viewing_distances(pixel_pitch)
         cols = st.columns(3)
         cols[0].metric("Superficie", f"{wall_width_m * wall_height_m:.2f} m²")
@@ -492,8 +488,7 @@ with overview_tab:
         if weight:
             st.metric("Peso totale cabinet, esclusa struttura", f"{weight * panel_count:.1f} kg")
 
-    with st.container(border=True):
-        st.subheader("Consumi e costi energetici")
+    with st.expander("Consumi e costi energetici", expanded=True):
         fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35, key="project_fraction")
         hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
         days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
@@ -507,8 +502,7 @@ with overview_tab:
             st.info("Inserisci la potenza massima del cabinet.")
         st.caption("Stima semplificata; esclusi standby, climatizzazione e apparati ausiliari.")
 
-    with st.container(border=True):
-        st.subheader("Layout LED wall", icon=":material/visibility:")
+    with st.expander("Layout LED wall", expanded=True, icon=":material/visibility:"):
         overview_cell_width_px, overview_cell_height_px = calculate_display_cell_size(
             panel_width_mm,
             panel_height_mm,
@@ -541,7 +535,7 @@ with overview_tab:
         )
 
 with hardware_tab:
-    st.header("Configurazione hardware", icon=":material/settings:")
+    st.header("Configurazione matrice", icon=":material/settings:")
     with st.container(border=True):
         st.subheader("Riepilogo tecnico")
         st.dataframe(
@@ -591,48 +585,12 @@ with hardware_tab:
 
 with layout_tab:
     st.header("Schema del LED wall", icon=":material/visibility:")
-    st.caption(
-        "Mappa e configurazione matrice restano visibili; scorri la colonna dei controlli "
-        "per impostare rete e alimentazione."
-    )
-    st.html(
-        """
-        <style>
-        @media (min-width: 900px) {
-          [role="tabpanel"]:has(.st-key-wall-layout-canvas-sticky) {
-            overflow: visible !important;
-          }
-          .st-key-wall-layout-canvas-sticky {
-            position: sticky;
-            top: 15vh;
-            align-self: flex-start;
-            z-index: 1;
-            width: 100%;
-            height: min(70vh, 640px) !important;
-            max-height: min(70vh, 640px) !important;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-height: 0 !important;
-          }
-          .st-key-matrix-config-sticky {
-            position: sticky;
-            top: 15vh;
-            align-self: flex-start;
-            z-index: 1;
-          }
-        }
-        </style>
-        """
-    )
-    preview_col, matrix_col, controls_col = st.columns(
-        [1.3, 1.1, 1.2],
-        gap="medium",
-    )
+    st.caption("Configura la matrice, poi rete e alimentazione. Il disegno resta a sinistra su desktop.")
+    preview_col, controls_col = st.columns([1.65, 1], gap="medium")
     with preview_col:
         st.subheader("Layout LED wall")
         canvas_section = preview_col.container(
-            key="wall-layout-canvas-sticky",
+            key="wall-layout-canvas",
         )
         zoom_key = "wall_layout_zoom"
         saved_zoom = st.session_state.get(zoom_key, 80)
@@ -656,27 +614,23 @@ with layout_tab:
                 key=zoom_key,
             )
         preview_legend_section = preview_col.container()
+        st.caption("Usa le schede dei comandi per passare da matrice a rete e corrente.")
         cell_width_px, cell_height_px = calculate_display_cell_size(
             panel_width_mm,
             panel_height_mm,
             layout_zoom,
         )
-    matrix_section = matrix_col.container(
-        height=640,
-        key="matrix-config-sticky",
-        border=False,
+    controls_scroll = controls_col.container(height=720, key="wiring-controls-scroll", border=True)
+    matrix_controls, network_controls, power_controls, output_controls = controls_scroll.tabs(
+        ["Matrice", "Rete", "Corrente", "Salva / PDF"]
     )
-    controls_scroll = controls_col.container(
-        height=640,
-        key="wiring-controls-scroll",
-        border=False,
-    )
-    route_section = controls_scroll.container()
-    network_points_section = controls_scroll.container()
-    power_section = controls_scroll.container()
-    power_points_section = controls_scroll.container()
-    save_section = controls_scroll.container()
-    export_section = controls_scroll.container()
+    matrix_section = matrix_controls.container()
+    route_section = network_controls.container()
+    network_points_section = network_controls.container()
+    power_section = power_controls.container()
+    power_points_section = power_controls.container()
+    save_section = output_controls.container()
+    export_section = output_controls.container()
     wiring_state_key = (
         "wall_wiring_manual"
         if selected_profile is None
