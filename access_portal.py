@@ -51,7 +51,8 @@ def monitor_comparison(width, height):
     st.image("".join(parts), width="stretch")
     st.caption(tr("Clicca sull’icona di espansione dell’immagine per ingrandire il confronto."))
     st.metric(tr("Diagonale equivalente LED wall"), f"{math.hypot(width,height)/.0254:.1f} pollici")
-    st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
+    with st.expander(tr("Dettaglio monitor")):
+        st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
 
 
 def pricing_admin(user):
@@ -154,42 +155,50 @@ def commercial(user=None):
         if p:
             for k, v in {"pub_cw":p["width"], "pub_ch":p["height"], "pub_pitch":p["pitch"], "pub_environment":p["environment"], "pub_maintenance":p["maintenance"], "pub_native":False}.items():
                 st.session_state[k] = v
-    st.selectbox(tr(tr("Prodotto LED")), ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
-    environment = st.selectbox(tr(tr("Ambiente")), ["Indoor", "Outdoor"], key="pub_environment")
-    maintenance = st.selectbox(tr(tr("Manutenzione")), MAINTENANCE, key="pub_maintenance")
-    a, b = st.columns(2)
+    st.subheader(tr("Prodotto LED"))
+    product_col, environment_col, maintenance_col = st.columns([2, 1, 1])
+    product_col.selectbox(tr("Prodotto LED"), ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
+    environment = environment_col.selectbox(tr("Ambiente"), ["Indoor", "Outdoor"], key="pub_environment")
+    maintenance = maintenance_col.selectbox(tr("Manutenzione"), MAINTENANCE, key="pub_maintenance")
+    st.subheader(tr("Dimensioni"))
+    a, b, cabinet_a, cabinet_b, pitch_col = st.columns(5)
     width = a.number_input(tr("target_length"), min_value=0.1, value=4.0, key="pub_w")
     height = b.number_input(tr(tr("Altezza desiderata (m)")), min_value=0.1, value=2.5, key="pub_h")
-    cw = a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
-    ch = b.number_input(tr("Altezza cabinet (mm)"), min_value=1, value=500, key="pub_ch")
-    pitch = st.number_input(tr(tr("Pitch nominale (mm)")), min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
-    mode = sizing_selector("pub_mode")
+    cw = cabinet_a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
+    ch = cabinet_b.number_input(tr("Altezza cabinet (mm)"), min_value=1, value=500, key="pub_ch")
+    pitch = pitch_col.number_input(tr(tr("Pitch nominale (mm)")), min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
+    mode_col, native_col = st.columns([2, 1])
+    with mode_col:
+        mode = sizing_selector("pub_mode")
     nx, ny = cabinet_count(width*1000,cw,mode), cabinet_count(height*1000,ch,mode)
     if not nx or not ny:
         st.session_state.pop("commercial_transfer", None)
         st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
         st.warning(tr("Nessun cabinet intero rientra nelle dimensioni."))
         return
-    native = st.checkbox(tr("Conosco la risoluzione nativa del cabinet"), key="pub_native")
+    native = native_col.checkbox(tr("Conosco la risoluzione nativa del cabinet"), key="pub_native")
     if native:
-        px = a.number_input(tr("Pixel orizzontali cabinet"), min_value=1, value=max(1,round(cw/pitch)), key="pub_px")
-        py = b.number_input(tr("Pixel verticali cabinet"), min_value=1, value=max(1,round(ch/pitch)), key="pub_py")
+        pixel_a, pixel_b = st.columns(2)
+        px = pixel_a.number_input(tr("Pixel orizzontali cabinet"), min_value=1, value=max(1,round(cw/pitch)), key="pub_px")
+        py = pixel_b.number_input(tr("Pixel verticali cabinet"), min_value=1, value=max(1,round(ch/pitch)), key="pub_py")
     else:
         px, py = round(cw/pitch), round(ch/pitch)
         st.caption(tr("Risoluzione matematica stimata: verificare i pixel nativi del produttore."))
-    c = st.columns(3)
+    st.subheader(tr("Riepilogo"))
+    c = st.columns(4)
     c[0].metric("Cabinet", f"{nx} × {ny}")
     c[1].metric("Dimensioni", f"{nx*cw/1000:.3f} × {ny*ch/1000:.3f} m")
     c[2].metric("Risoluzione", f"{nx*px} × {ny*py} px")
     minimum, _ = viewing_distances(pitch)
-    st.write(f"Distanza minima: {minimum:.2f} m")
-    power = st.number_input(tr(tr("Potenza massima cabinet (W)")), min_value=0, value=0, key="pub_power")
-    if power:
-        fraction = st.slider(tr("Assorbimento medio (%)"), 0, 100, 35, key="pub_fraction")
-        hours = st.number_input(tr(tr("Ore giornaliere")), 0.0, 24.0, 12.0, key="pub_hours")
-        tariff = st.number_input(tr(tr("Tariffa €/kWh")), min_value=0.0, value=0.28, key="pub_tariff")
-        kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
-        st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
+    c[3].metric(tr("Distanza minima"), f"{minimum:.2f} m")
+    with st.expander(tr("Potenza")):
+        power = st.number_input(tr(tr("Potenza massima cabinet (W)")), min_value=0, value=0, key="pub_power")
+        if power:
+            fraction = st.slider(tr("Assorbimento medio (%)"), 0, 100, 35, key="pub_fraction")
+            hours = st.number_input(tr(tr("Ore giornaliere")), 0.0, 24.0, 12.0, key="pub_hours")
+            tariff = st.number_input(tr(tr("Tariffa €/kWh")), min_value=0.0, value=0.28, key="pub_tariff")
+            kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
+            st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
     product = matching_product(cw, ch, pitch, environment)
     pricing_settings(user, product)
     render_sale_price(user, nx*ny, product)
@@ -235,7 +244,7 @@ def portal():
     if area.startswith("Commerciale"):
         commercial_user = google_user or (None if google_logged_in else st.session_state.get("portal_user"))
         commercial(commercial_user)
-        render_footer()
+        render_footer(separator=False)
         st.stop()
     if google_user:
         if st.session_state.get("google_audit_user") != google_user["username"]:
