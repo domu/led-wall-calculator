@@ -47,7 +47,10 @@ st.set_page_config(
     layout="wide",
 )
 
+from user_manual import build_user_manual
+
 engineering_user = portal()
+pricing_menu_anchor = st.sidebar.container()
 transfer = st.session_state.pop("commercial_transfer", None)
 if transfer:
     st.session_state["project_import"] = transfer
@@ -373,8 +376,8 @@ with st.sidebar:
     st.caption(f"Versione applicazione: v{APP_VERSION}")
     st.download_button(
         "Scarica manuale utente (PDF)",
-        data=(Path(__file__).parent / "docs" / "manuale_utente.pdf").read_bytes(),
-        file_name="manuale_utente.pdf",
+        data=build_user_manual(),
+        file_name="manuale_utente_2.0.4.pdf",
         mime="application/pdf",
         icon=":material/menu_book:",
     )
@@ -478,7 +481,7 @@ with layout_tab:
     )
     with overview_tab:
         product_code = matching_product(panel_width_mm, panel_height_mm, pixel_pitch, environment)
-        pricing_settings(engineering_user, product_code)
+        pricing_settings(engineering_user, product_code, pricing_menu_anchor)
         st.caption(f"Ambiente: {environment} · Manutenzione: {maintenance}")
         render_sale_price(engineering_user, panel_count, product_code)
         with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
