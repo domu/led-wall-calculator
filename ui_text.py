@@ -53,8 +53,40 @@ def tr(key, language=None):
 
 
 def render_footer(separator=True):
-    st.sidebar.caption(f"© {date.today().year} Davide Pedretti Biagioni")
-    st.sidebar.caption(f"{tr('version')} {APP_VERSION}")
+    st.sidebar.markdown(
+        """
+        <style>
+        [data-testid="stSidebarUserContent"] {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+        }
+        [data-testid="stSidebarUserContent"] > [data-testid="stVerticalBlock"] {
+            flex: 1 0 auto;
+        }
+        [data-testid="stSidebarContent"] {
+            min-height: 100%;
+        }
+        [data-testid="stSidebarUserContent"] > [data-testid="stVerticalBlock"] >
+        [data-testid="stElementContainer"]:has(.led-sidebar-footer) {
+            margin-top: auto;
+        }
+        .led-sidebar-footer {
+            padding-top: 1.5rem;
+            padding-bottom: .75rem;
+            font-size: .8rem;
+            opacity: .7;
+            line-height: 1.6;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.sidebar.markdown(
+        f'<div class="led-sidebar-footer">© {date.today().year} Davide Pedretti Biagioni<br>'
+        f"{tr('version')} {APP_VERSION}</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def sizing_selector(key, language=None):
