@@ -76,7 +76,16 @@ def order_selected_panels(
     return _start_at_panel(panel_ids, entry_panel_id)
 
 
+def _order_vertical_snake(panels_by_id, panel_ids):
+    columns = sorted({panels_by_id[p]["column"] for p in panel_ids})
+    return [p for i, col in enumerate(columns)
+            for p in sorted((p for p in panel_ids if panels_by_id[p]["column"] == col),
+                            key=lambda p: panels_by_id[p]["row"], reverse=bool(i % 2))]
+
+
 NETWORK_ROUTE_PRESETS = {
+    "manual": {"label": "Manuale", "order": lambda panels, ids: list(ids)},
+    "vertical_snake": {"label": "S verticale", "order": _order_vertical_snake},
     "horizontal_straight": {
         "label": "Lineare orizzontale",
         "order": _order_horizontal_straight,
@@ -86,7 +95,7 @@ NETWORK_ROUTE_PRESETS = {
         "order": _order_vertical_straight,
     },
     "horizontal_snake_up": {
-        "label": "Serpentina dal basso verso l'alto",
+        "label": "S orizzontale",
         "order": _order_horizontal_snake_up,
     },
 }
