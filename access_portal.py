@@ -64,6 +64,7 @@ def pricing_settings(user):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=0.0, step=1.0, key="pricing_cost")
         st.number_input("Ricarico (%)", min_value=0.0, value=0.0, step=1.0, key="pricing_markup")
+        st.number_input("Ricarico matrici (%)", min_value=0.0, value=0.0, step=1.0, key="pricing_matrix_markup")
 
 
 def render_sale_price(user, count):
