@@ -86,7 +86,7 @@ def pricing_settings(user, product_code=None, container=None):
         container.number_input(label, min_value=0.0, step=1.0, key=widget_key, on_change=update)
 
     container = container if container is not None else st.sidebar
-    with container.expander("Configurazione commerciale"):
+    with container.expander(tr("Configurazione commerciale")):
         st.caption("Configurazione temporanea, valida solo per questa sessione.")
         if pricing_admin(user):
             if product_code in PRODUCTS:
@@ -94,7 +94,7 @@ def pricing_settings(user, product_code=None, container=None):
             else:
                 price_input(st, "Costo acquisto cabinet (€)", "pricing_cost")
         else:
-            st.metric("Costo acquisto cabinet (€)", f"€ {cabinet_cost(product_code):,.2f}")
+            st.metric(tr(tr("Costo acquisto cabinet (€)")), f"€ {cabinet_cost(product_code):,.2f}")
             if product_code in PRODUCTS:
                 st.caption(product_code)
                 st.metric("Costo acquisto al m²", f"€ {pricing_value('cost_m2_' + product_code, PRODUCTS[product_code]['cost_m2']):,.2f}")
@@ -102,7 +102,7 @@ def pricing_settings(user, product_code=None, container=None):
         price_input(st, "Ricarico matrici (%)", "pricing_matrix_markup", 30.0)
     if not pricing_admin(user):
         return
-    with container.expander("Gestione listino"):
+    with container.expander(tr("Gestione listino")):
         st.caption("Prezzi di acquisto, IVA esclusa. Modifiche valide per questa sessione.")
         st.markdown("**Prodotti LED (€/m²)**")
         for code, product in PRODUCTS.items():
@@ -154,15 +154,15 @@ def commercial(user=None):
         if p:
             for k, v in {"pub_cw":p["width"], "pub_ch":p["height"], "pub_pitch":p["pitch"], "pub_environment":p["environment"], "pub_maintenance":p["maintenance"], "pub_native":False}.items():
                 st.session_state[k] = v
-    st.selectbox("Prodotto LED", ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
-    environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="pub_environment")
-    maintenance = st.selectbox("Manutenzione", MAINTENANCE, key="pub_maintenance")
+    st.selectbox(tr(tr("Prodotto LED")), ["Manuale", *PRODUCTS], key="pub_product", on_change=apply_product)
+    environment = st.selectbox(tr(tr("Ambiente")), ["Indoor", "Outdoor"], key="pub_environment")
+    maintenance = st.selectbox(tr(tr("Manutenzione")), MAINTENANCE, key="pub_maintenance")
     a, b = st.columns(2)
     width = a.number_input(tr("target_length"), min_value=0.1, value=4.0, key="pub_w")
-    height = b.number_input("Altezza desiderata (m)", min_value=0.1, value=2.5, key="pub_h")
+    height = b.number_input(tr(tr("Altezza desiderata (m)")), min_value=0.1, value=2.5, key="pub_h")
     cw = a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
     ch = b.number_input("Altezza cabinet (mm)", min_value=1, value=500, key="pub_ch")
-    pitch = st.number_input("Pitch nominale (mm)", min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
+    pitch = st.number_input(tr(tr("Pitch nominale (mm)")), min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
     mode = sizing_selector("pub_mode")
     nx, ny = cabinet_count(width*1000,cw,mode), cabinet_count(height*1000,ch,mode)
     if not nx or not ny:
@@ -183,11 +183,11 @@ def commercial(user=None):
     c[2].metric("Risoluzione", f"{nx*px} × {ny*py} px")
     minimum, _ = viewing_distances(pitch)
     st.write(f"Distanza minima: {minimum:.2f} m")
-    power = st.number_input("Potenza massima cabinet (W)", min_value=0, value=0, key="pub_power")
+    power = st.number_input(tr(tr("Potenza massima cabinet (W)")), min_value=0, value=0, key="pub_power")
     if power:
         fraction = st.slider("Assorbimento medio (%)", 0, 100, 35, key="pub_fraction")
-        hours = st.number_input("Ore giornaliere", 0.0, 24.0, 12.0, key="pub_hours")
-        tariff = st.number_input("Tariffa €/kWh", min_value=0.0, value=0.28, key="pub_tariff")
+        hours = st.number_input(tr(tr("Ore giornaliere")), 0.0, 24.0, 12.0, key="pub_hours")
+        tariff = st.number_input(tr(tr("Tariffa €/kWh")), min_value=0.0, value=0.28, key="pub_tariff")
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
         st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
     product = matching_product(cw, ch, pitch, environment)
