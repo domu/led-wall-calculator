@@ -74,8 +74,8 @@ def commercial():
     c[0].metric("Cabinet", f"{nx} × {ny}")
     c[1].metric("Dimensioni", f"{nx*cw/1000:.3f} × {ny*ch/1000:.3f} m")
     c[2].metric("Risoluzione", f"{nx*px} × {ny*py} px")
-    minimum, acuity = viewing_distances(pitch)
-    st.write(f"Distanza minima indicativa: {minimum:.2f} m · soglia acuità: {acuity:.2f} m")
+    minimum, _ = viewing_distances(pitch)
+    st.write(f"Distanza minima: {minimum:.2f} m")
     power = st.number_input("Potenza massima cabinet (W)", min_value=0, value=0, key="pub_power")
     if power:
         fraction = st.slider("Assorbimento medio (%)", 0, 100, 35, key="pub_fraction")
