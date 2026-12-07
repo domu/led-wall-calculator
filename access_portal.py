@@ -5,7 +5,7 @@ import hmac
 import logging
 import time
 import streamlit as st
-from ui_text import tr, render_footer
+from ui_text import tr, render_footer, sizing_selector
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 
 log = logging.getLogger("ledwall.access")
@@ -56,7 +56,7 @@ def commercial():
     cw = a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
     ch = b.number_input("Altezza cabinet (mm)", min_value=1, value=500, key="pub_ch")
     pitch = st.number_input("Pitch nominale (mm)", min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
-    mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], format_func=lambda m: {"nearest":"Più vicino","within":"Entro misura","cover":"Copertura"}[m], key="pub_mode")
+    mode = sizing_selector("pub_mode")
     nx, ny = cabinet_count(width*1000,cw,mode), cabinet_count(height*1000,ch,mode)
     if not nx or not ny:
         st.session_state.pop("commercial_transfer", None)
