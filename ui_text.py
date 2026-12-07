@@ -37,9 +37,12 @@ for _lang, _strings in {"it":{"overview":"Riepilogo","matrix":"Matrice","network
     STRINGS.setdefault(_lang, {}).update(_strings)
 
 
+STRINGS["sq"] = {"overview":"Përmbledhje","matrix":"Kontrolluesi","network":"Rrjeti","power":"Furnizimi me energji","hardware_info":"Informacion mbi pajisjet","panel_details":"Detajet e paneleve","project_title":"Projekti LED wall","layout":"Paraqitja e LED wall","save_project":"Ruaj projektin","zoom":"Zmadhimi (%)","commercial_title":"Zona tregtare","comparison":"Krahasimi i përmasave me monitorët standardë","target_length":"Gjatësia e dëshiruar (m)","cabinet_length":"Gjatësia e kabinetit (mm)","length_m":"Gjatësia (m)","version":"Versioni","sizing_label":"Kriteri i dimensionimit","sizing_nearest":"Përmasat më të afërta","sizing_within":"Brenda përmasave të kërkuara","sizing_cover":"Mbulim i plotë","sizing_nearest_help":"Rrumbullakos secilën anë në numrin më të afërt të kabineteve; përmasat mund të jenë më të mëdha ose më të vogla.","sizing_within_help":"Nuk tejkalon asnjërën nga përmasat e kërkuara. Nëse nuk përshtatet asnjë kabinet, nuk propozohet konfigurim.","sizing_cover_help":"Arrin ose tejkalon të dyja përmasat e kërkuara duke përdorur kabinete të plota."}
+
+
 def language_selector():
-    st.sidebar.selectbox("Lingua / Language", ["it", "en", "fr", "de", "es"],
-                         format_func=lambda v: {"it":"Italiano","en":"English","fr":"Français","de":"Deutsch","es":"Español"}[v],
+    st.sidebar.selectbox("Lingua / Language", ["it", "en", "fr", "de", "es", "sq"],
+                         format_func=lambda v: {"it":"Italiano","en":"English","fr":"Français","de":"Deutsch","es":"Español","sq":"Shqip"}[v],
                          key="ui_language")
 
 
