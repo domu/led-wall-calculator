@@ -45,6 +45,22 @@ st.set_page_config(
 )
 
 engineering_user = portal()
+transfer = st.session_state.pop("commercial_transfer", None)
+if transfer:
+    st.session_state["project_import"] = transfer
+    st.session_state["project_profile"] = -1
+    for name, value in {
+        "panel_width": transfer["cw"], "panel_height": transfer["ch"],
+        "panel_pitch": transfer["pitch"], "panel_absorption": transfer["power"],
+        "panels_across": transfer["nx"], "panels_down": transfer["ny"],
+        "native_enabled": transfer["native"], "native_x": max(1,transfer["px"]),
+        "native_y": max(1,transfer["py"]),
+    }.items():
+        st.session_state[f"{name}_profile_-1"] = value
+    for key in ("width","height","mode","fraction","hours","tariff"):
+        st.session_state[f"project_{key}"] = transfer[key]
+    st.session_state["wall_wiring_manual"] = empty_wiring_plan()
+    st.success("Configurazione commerciale importata nell'area progetto.")
 
 if "wall_wiring_manual" not in st.session_state:
     st.session_state["wall_wiring_manual"] = empty_wiring_plan()
@@ -67,6 +83,7 @@ with st.sidebar:
     selected_profile_index = st.selectbox(
         "Tipo di pannello",
         options=profile_options,
+        key="project_profile",
         format_func=format_profile_option,
         help="Seleziona un profilo salvato oppure inserisci le specifiche manualmente.",
     )
@@ -131,10 +148,15 @@ with st.sidebar:
         key=f"panels_down_{profile_widget_key}",
     )
 
+    native_enabled = st.checkbox("Usa risoluzione nativa cabinet", key=f"native_enabled_{profile_widget_key}")
+    if native_enabled:
+        native_x = st.number_input("Pixel orizzontali cabinet", min_value=1, value=max(1,round(panel_width_mm/pixel_pitch)), key=f"native_x_{profile_widget_key}")
+        native_y = st.number_input("Pixel verticali cabinet", min_value=1, value=max(1,round(panel_height_mm/pixel_pitch)), key=f"native_y_{profile_widget_key}")
+
     with st.expander("Dimensionamento da misure desiderate"):
-        tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0)
-        th = st.number_input("Altezza desiderata (m)", min_value=0.01, value=2.25)
-        mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], format_func=lambda m: {"nearest": "Più vicino", "within": "Entro misura", "cover": "Copertura"}[m])
+        tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0, key="project_width")
+        th = st.number_input("Altezza desiderata (m)", min_value=0.01, value=2.25, key="project_height")
+        mode = st.selectbox("Adattamento", ["nearest", "within", "cover"], key="project_mode", format_func=lambda m: {"nearest": "Più vicino", "within": "Entro misura", "cover": "Copertura"}[m])
         nx = cabinet_count(tw * 1000, panel_width_mm, mode)
         ny = cabinet_count(th * 1000, panel_height_mm, mode)
         st.write(f"Proposta: {nx} × {ny} cabinet")
@@ -348,7 +370,7 @@ with st.sidebar:
 
 
 # ── Calcoli ─────────────────────────────────────────────────────
-w_px, h_px = calculate_panel_pixels(panel_width_mm, panel_height_mm, pixel_pitch)
+w_px, h_px = (native_x, native_y) if native_enabled else calculate_panel_pixels(panel_width_mm, panel_height_mm, pixel_pitch)
 panel_pixels_total = w_px * h_px
 wall_width_mm = panels_base * panel_width_mm
 wall_height_mm = panels_height * panel_height_mm
@@ -474,10 +496,10 @@ with overview_tab:
 
     with st.container(border=True):
         st.subheader("Consumi e costi energetici")
-        fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35)
-        hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0)
+        fraction = st.slider("Assorbimento medio stimato (% del massimo)", 0, 100, 35, key="project_fraction")
+        hours = st.number_input("Ore al giorno", min_value=0.0, max_value=24.0, value=12.0, key="project_hours")
         days = st.number_input("Giorni all'anno", min_value=0, max_value=366, value=365)
-        tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28)
+        tariff = st.number_input("Tariffa energia (€/kWh)", min_value=0.0, value=0.28, key="project_tariff")
         if total_max_absorption_w is not None:
             kwh, cost = annual_energy(total_max_absorption_w, fraction / 100, hours, days, tariff)
             cols = st.columns(2)
