@@ -441,7 +441,7 @@ if selected_profile:
     )
 
 overview_tab, hardware_tab, layout_tab, details_tab = st.tabs(
-    ["Riepilogo", "Matrice", "Layout", "Dettaglio"]
+    ["Riepilogo", "Matrice", "Progetto", "Dettaglio"]
 )
 
 with overview_tab:
@@ -584,7 +584,7 @@ with hardware_tab:
     )
 
 with layout_tab:
-    st.header("Schema del LED wall", icon=":material/visibility:")
+    st.header("Progetto LED wall", icon=":material/visibility:")
     st.caption("Configura la matrice, poi rete e alimentazione. Il disegno resta a sinistra su desktop.")
     preview_col, controls_col = st.columns([1.65, 1], gap="medium")
     with preview_col:
@@ -614,16 +614,19 @@ with layout_tab:
                 key=zoom_key,
             )
         preview_legend_section = preview_col.container()
-        st.caption("Usa le schede dei comandi per passare da matrice a rete e corrente.")
+        st.caption("Usa le schede dei comandi per passare da matrice a rete e potenza.")
         cell_width_px, cell_height_px = calculate_display_cell_size(
             panel_width_mm,
             panel_height_mm,
             layout_zoom,
         )
-    controls_scroll = controls_col.container(height=720, key="wiring-controls-scroll", border=True)
-    matrix_controls, network_controls, power_controls, output_controls = controls_scroll.tabs(
-        ["Matrice", "Rete", "Corrente", "Salva / PDF"]
+    matrix_tab, network_tab, power_tab, output_tab = controls_col.tabs(
+        ["Matrice", "Rete", "Potenza", "Salva"]
     )
+    matrix_controls = matrix_tab.container(height=720, border=True)
+    network_controls = network_tab.container(height=720, border=True)
+    power_controls = power_tab.container(height=720, border=True)
+    output_controls = output_tab.container(height=720, border=True)
     matrix_section = matrix_controls.container()
     route_section = network_controls.container()
     network_points_section = network_controls.container()
