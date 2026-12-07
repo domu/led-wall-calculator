@@ -369,7 +369,7 @@ with st.sidebar:
             icon=":material/download:",
         )
         st.caption(
-            tr("Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository ")
+            tr("Su Streamlit Cloud, scarica e versiona il JSON aggiornato nel repository ") +
             "per conservare i profili anche dopo un nuovo deploy."
         )
 
@@ -637,7 +637,7 @@ with layout_tab:
         expanded=True,
     ):
         st.caption(
-            tr("Seleziona prima il modello: puoi assegnare solo le uscite presenti nella ")
+            tr("Seleziona prima il modello: puoi assegnare solo le uscite presenti nella ") +
             "configurazione della matrice come M (Main/primaria) o B (backup)."
         )
         recommended_models = [controller["model"] for controller in recommendations]
@@ -699,7 +699,7 @@ with layout_tab:
             ]
             if network_segment_ids:
                 st.caption(
-                    tr("Collega ogni uscita della matrice a un segmento: scegli prima ")
+                    tr("Collega ogni uscita della matrice a un segmento: scegli prima ") +
                     "il ruolo M/B e poi il segmento S1, S2, S3…"
                 )
                 port_rows = []
@@ -791,7 +791,7 @@ with layout_tab:
                             )
             else:
                 st.info(
-                    tr("Crea prima un segmento di rete: potrai poi collegarlo ")
+                    tr("Crea prima un segmento di rete: potrai poi collegarlo ") +
                     "direttamente alle porte Ethernet della matrice."
                 )
         else:
@@ -814,7 +814,7 @@ with layout_tab:
             else:
                 st.warning(notice_text)
         st.caption(
-            tr("Ogni segmento raggruppa i pannelli attraversati da una porta. ")
+            tr("Ogni segmento raggruppa i pannelli attraversati da una porta. ") +
             "Le porte M e B dello stesso segmento seguono la stessa sequenza."
         )
         existing_segments = wiring_plan["network_segments"]
@@ -1734,7 +1734,7 @@ with layout_tab:
 
     with preview_legend_section:
         st.caption(
-            tr("Corrente: rosso · Rete: azzurro (Main continua, Backup tratteggiata). ")
+            tr("Corrente: rosso · Rete: azzurro (Main continua, Backup tratteggiata). ") +
             "IN indica il pannello d'ingresso del segmento."
         )
 
@@ -1841,7 +1841,7 @@ with layout_tab:
                     st.rerun()
         else:
             st.info(
-                tr("Per conservare lo schema di cablaggio, salva un profilo progetto ")
+                tr("Per conservare lo schema di cablaggio, salva un profilo progetto ") +
                 "dalla barra laterale."
             )
 
@@ -1892,7 +1892,7 @@ with st.expander(tr('hardware_info'), expanded=False):
             icon=":material/warning:",
         )
     st.caption(
-        tr("Dati hardware indicativi: verificare sempre le specifiche nel ")
+        tr("Dati hardware indicativi: verificare sempre le specifiche nel ") +
         "[catalogo ufficiale NovaStar](https://www.novastar.tech)."
     )
 
