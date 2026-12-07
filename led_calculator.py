@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from app_version import APP_VERSION
+from ui_text import render_footer
 from access_portal import portal, log
 from advanced_sizing import cabinet_count, viewing_distances, annual_energy
 from panel_archive import (
@@ -1947,3 +1948,5 @@ with details_tab:
         width="stretch",
         hide_index=True,
     )
+
+render_footer()
