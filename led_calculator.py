@@ -77,7 +77,7 @@ if "wall_wiring_manual" not in st.session_state:
 panel_archive = load_panel_archive()
 
 with st.sidebar:
-    st.title("Specifiche pannello", icon=":material/tune:")
+    st.title(tr(tr("Specifiche pannello")), icon=":material/tune:")
     st.caption("Cambia tema dal menu in alto a destra → Settings → Appearance.")
 
     def apply_catalog_product():
@@ -86,9 +86,9 @@ with st.sidebar:
             st.session_state["project_profile"] = -1
             for k, v in {"panel_width_profile_-1":p["width"], "panel_height_profile_-1":p["height"], "panel_pitch_profile_-1":p["pitch"], "native_enabled_profile_-1":False, "project_environment":p["environment"], "project_maintenance":p["maintenance"]}.items():
                 st.session_state[k] = v
-    st.selectbox("Prodotto a catalogo", ["Manuale", *PRODUCTS], key="project_catalog", on_change=apply_catalog_product)
-    environment = st.selectbox("Ambiente", ["Indoor", "Outdoor"], key="project_environment")
-    maintenance = st.selectbox("Manutenzione", MAINTENANCE, key="project_maintenance")
+    st.selectbox(tr(tr("Prodotto a catalogo")), ["Manuale", *PRODUCTS], key="project_catalog", on_change=apply_catalog_product)
+    environment = st.selectbox(tr(tr("Ambiente")), ["Indoor", "Outdoor"], key="project_environment")
+    maintenance = st.selectbox(tr(tr("Manutenzione")), MAINTENANCE, key="project_maintenance")
     profile_options = [-1, *range(len(panel_archive))]
 
     def format_profile_option(index: int) -> str:
@@ -172,7 +172,7 @@ with st.sidebar:
 
     with st.expander("Dimensionamento da misure desiderate"):
         tw = st.number_input("Larghezza desiderata (m)", min_value=0.01, value=4.0, key="project_width")
-        th = st.number_input("Altezza desiderata (m)", min_value=0.01, value=2.25, key="project_height")
+        th = st.number_input(tr(tr("Altezza desiderata (m)")), min_value=0.01, value=2.25, key="project_height")
         mode = sizing_selector("project_mode")
         nx = cabinet_count(tw * 1000, panel_width_mm, mode)
         ny = cabinet_count(th * 1000, panel_height_mm, mode)
@@ -376,7 +376,7 @@ with st.sidebar:
     st.markdown("---")
     st.caption(f"Versione applicazione: v{APP_VERSION}")
     st.download_button(
-        "Scarica manuale utente (PDF)",
+        tr("Scarica manuale utente (PDF)"),
         data=build_user_manual(),
         file_name="manuale_utente_2.0.4.pdf",
         mime="application/pdf",
@@ -492,7 +492,7 @@ with layout_tab:
             wall_cols[2].metric("Risoluzione", f"{total_width_px} × {total_height_px} px")
             wall_cols[3].metric("Pixel totali", f"{total_pixels:,}")
 
-        with st.expander("Specifiche pannello", expanded=True, icon=":material/bar_chart:"):
+        with st.expander(tr(tr("Specifiche pannello")), expanded=True, icon=":material/bar_chart:"):
             panel_cols = st.columns(4)
             panel_cols[0].metric("Dimensioni", f"{panel_width_mm} × {panel_height_mm} mm")
             panel_cols[1].metric("Pixel pitch", f"{pixel_pitch:g} mm")
@@ -1769,7 +1769,7 @@ with layout_tab:
     with export_section:
         if pricing_view(engineering_user):
             st.divider()
-            st.subheader("Salva preventivo")
+            st.subheader(tr("Salva preventivo"))
             customer = st.text_input("Ragione sociale", key="quote_customer")
             installation = st.text_area("Installazione - descrizione", key="quote_installation")
             installation_price = st.number_input("Prezzo vendita installazione (€)", min_value=0.0, key="quote_installation_price")
