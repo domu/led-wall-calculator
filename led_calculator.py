@@ -1754,6 +1754,8 @@ with layout_tab:
             customer = st.text_input("Ragione sociale", key="quote_customer")
             installation = st.text_area("Installazione - descrizione", key="quote_installation")
             installation_price = st.number_input("Prezzo vendita installazione (€)", min_value=0.0, key="quote_installation_price")
+            spare_percent = st.number_input("Spare part (%)", min_value=0.0, max_value=100.0, key="quote_spare_percent")
+            spare_price = st.number_input("Spare part - importo vendita (€)", min_value=0.0, key="quote_spare_price")
             notes = st.text_area("Note", key="quote_notes")
             model = matrix_model_for_usage
             matrix_cost = 0.0
@@ -1765,11 +1767,11 @@ with layout_tab:
                 return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             cabinet_sale = sale_amount(st.session_state.get("pricing_cost", 0), st.session_state.get("pricing_markup", 0))
             matrix_sale = sale_amount(matrix_cost, st.session_state.get("pricing_matrix_markup", 0))
-            total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price))
+            total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price))
             st.metric("Totale preventivo (IVA esclusa)", f"€ {total_sale:,.2f}")
             if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
-                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes), file_name="preventivo-led-wall.pdf", mime="application/pdf")
+                st.download_button("Scarica preventivo PDF", data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price), file_name="preventivo-led-wall.pdf", mime="application/pdf")
             else:
                 st.caption("Compila ragione sociale e prezzi dei componenti per esportare il preventivo.")
 
