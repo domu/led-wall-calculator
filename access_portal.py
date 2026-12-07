@@ -71,9 +71,9 @@ def portal():
     st.sidebar.title("LED Wall Designer")
     area = st.sidebar.radio("Area di lavoro", ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
     try:
-        auth = st.secrets["auth"]
+        auth = st.secrets.get("auth", {})
         google_configured = all(auth.get(k) for k in ("client_id", "client_secret", "cookie_secret", "redirect_uri", "server_metadata_url"))
-    except (KeyError, FileNotFoundError):
+    except (KeyError, AttributeError, FileNotFoundError):
         google_configured = False
     google_logged_in = google_configured and bool(getattr(st.user, "is_logged_in", False))
     google_user = None
@@ -103,8 +103,8 @@ def portal():
         st.error("Account Google non autorizzato o email non verificata.")
         st.stop()
     try:
-        accounts = st.secrets["engineering_accounts"]
-    except (KeyError, FileNotFoundError):
+        accounts = st.secrets.get("engineering_accounts", {})
+    except (KeyError, AttributeError, FileNotFoundError):
         accounts = {}
     user = st.session_state.get("portal_user")
     if user:
