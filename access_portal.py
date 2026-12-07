@@ -49,8 +49,8 @@ def monitor_comparison(width, height):
     parts.append(f'<path d="M{dim_x-4:.2f} {person_y:.2f} h8 M{dim_x:.2f} {person_y:.2f} V{base} M{dim_x-4:.2f} {base} h8" stroke="#e2e8f0" fill="none"/><text x="{dim_x+12:.2f}" y="{(person_y+base)/2:.2f}" fill="#e2e8f0" font-size="12" text-anchor="middle" transform="rotate(-90 {dim_x+12:.2f} {(person_y+base)/2:.2f})">180 cm</text>')
     parts.append('<text x="30" y="382" fill="#e2e8f0" font-size="13">Stessa scala · allineamento alla base · area visibile</text></svg>')
     st.image("".join(parts), width="stretch")
-    st.caption("Clicca sull’icona di espansione dell’immagine per ingrandire il confronto.")
-    st.metric("Diagonale equivalente LED wall", f"{math.hypot(width,height)/.0254:.1f} pollici")
+    st.caption(tr("Clicca sull’icona di espansione dell’immagine per ingrandire il confronto."))
+    st.metric(tr("Diagonale equivalente LED wall"), f"{math.hypot(width,height)/.0254:.1f} pollici")
     st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
 
 
@@ -87,7 +87,7 @@ def pricing_settings(user, product_code=None, container=None):
 
     container = container if container is not None else st.sidebar
     with container.expander(tr("Configurazione commerciale")):
-        st.caption("Configurazione temporanea, valida solo per questa sessione.")
+        st.caption(tr("Configurazione temporanea, valida solo per questa sessione."))
         if pricing_admin(user):
             if product_code in PRODUCTS:
                 st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
@@ -135,8 +135,8 @@ def render_sale_price(user, count, product=None):
         return
     from decimal import Decimal, ROUND_HALF_UP
     unit = (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    st.metric("Prezzo vendita cabinet (IVA esclusa)", f"€ {unit:,.2f}")
-    st.metric("Totale vendita cabinet (IVA esclusa)", f"€ {unit * count:,.2f}")
+    st.metric(tr("Prezzo vendita cabinet (IVA esclusa)"), f"€ {unit:,.2f}")
+    st.metric(tr("Totale vendita cabinet (IVA esclusa)"), f"€ {unit * count:,.2f}")
     if product:
         p = PRODUCTS[product]
         area = Decimal(p["width"] * p["height"]) / Decimal(1_000_000)
@@ -145,7 +145,7 @@ def render_sale_price(user, count, product=None):
 
 def commercial(user=None):
     st.title(tr("commercial_title"))
-    st.caption("Calcolatore pubblico · nessun accesso richiesto")
+    st.caption(tr("Calcolatore pubblico · nessun accesso richiesto"))
     for key, value in st.session_state.get("commercial_inputs", {}).items():
         if key not in st.session_state:
             st.session_state[key] = value
@@ -161,22 +161,22 @@ def commercial(user=None):
     width = a.number_input(tr("target_length"), min_value=0.1, value=4.0, key="pub_w")
     height = b.number_input(tr(tr("Altezza desiderata (m)")), min_value=0.1, value=2.5, key="pub_h")
     cw = a.number_input(tr("cabinet_length"), min_value=1, value=500, key="pub_cw")
-    ch = b.number_input("Altezza cabinet (mm)", min_value=1, value=500, key="pub_ch")
+    ch = b.number_input(tr("Altezza cabinet (mm)"), min_value=1, value=500, key="pub_ch")
     pitch = st.number_input(tr(tr("Pitch nominale (mm)")), min_value=0.1, max_value=100.0, value=2.5, key="pub_pitch")
     mode = sizing_selector("pub_mode")
     nx, ny = cabinet_count(width*1000,cw,mode), cabinet_count(height*1000,ch,mode)
     if not nx or not ny:
         st.session_state.pop("commercial_transfer", None)
         st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
-        st.warning("Nessun cabinet intero rientra nelle dimensioni.")
+        st.warning(tr("Nessun cabinet intero rientra nelle dimensioni."))
         return
-    native = st.checkbox("Conosco la risoluzione nativa del cabinet", key="pub_native")
+    native = st.checkbox(tr("Conosco la risoluzione nativa del cabinet"), key="pub_native")
     if native:
-        px = a.number_input("Pixel orizzontali cabinet", min_value=1, value=max(1,round(cw/pitch)), key="pub_px")
-        py = b.number_input("Pixel verticali cabinet", min_value=1, value=max(1,round(ch/pitch)), key="pub_py")
+        px = a.number_input(tr("Pixel orizzontali cabinet"), min_value=1, value=max(1,round(cw/pitch)), key="pub_px")
+        py = b.number_input(tr("Pixel verticali cabinet"), min_value=1, value=max(1,round(ch/pitch)), key="pub_py")
     else:
         px, py = round(cw/pitch), round(ch/pitch)
-        st.caption("Risoluzione matematica stimata: verificare i pixel nativi del produttore.")
+        st.caption(tr("Risoluzione matematica stimata: verificare i pixel nativi del produttore."))
     c = st.columns(3)
     c[0].metric("Cabinet", f"{nx} × {ny}")
     c[1].metric("Dimensioni", f"{nx*cw/1000:.3f} × {ny*ch/1000:.3f} m")
@@ -185,7 +185,7 @@ def commercial(user=None):
     st.write(f"Distanza minima: {minimum:.2f} m")
     power = st.number_input(tr(tr("Potenza massima cabinet (W)")), min_value=0, value=0, key="pub_power")
     if power:
-        fraction = st.slider("Assorbimento medio (%)", 0, 100, 35, key="pub_fraction")
+        fraction = st.slider(tr("Assorbimento medio (%)"), 0, 100, 35, key="pub_fraction")
         hours = st.number_input(tr(tr("Ore giornaliere")), 0.0, 24.0, 12.0, key="pub_hours")
         tariff = st.number_input(tr(tr("Tariffa €/kWh")), min_value=0.0, value=0.28, key="pub_tariff")
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
@@ -198,8 +198,8 @@ def commercial(user=None):
     st.session_state["commercial_transfer"] = dict(environment=environment,maintenance=maintenance,width=width,height=height,cw=cw,ch=ch,pitch=pitch,nx=nx,ny=ny,px=px,py=py,native=native,power=power,mode=mode,fraction=st.session_state.get("pub_fraction",35),hours=st.session_state.get("pub_hours",12.0),tariff=st.session_state.get("pub_tariff",.28))
     def go_project():
         st.session_state["portal_area"] = "Progetto · riservata"
-    st.button("Continua nell’area progetto", on_click=go_project, type="primary")
-    st.info("Schemi tecnici e download PDF di progetto sono riservati agli utenti autorizzati.")
+    st.button(tr("Continua nell’area progetto"), on_click=go_project, type="primary")
+    st.info(tr("Schemi tecnici e download PDF di progetto sono riservati agli utenti autorizzati."))
 
 
 GOOGLE_ROLES = {
@@ -209,9 +209,9 @@ GOOGLE_ROLES = {
 
 
 def portal():
-    st.sidebar.title("LED Wall Designer")
+    st.sidebar.title(tr("LED Wall Designer"))
     language_selector()
-    area = st.sidebar.radio("Area di lavoro", ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
+    area = st.sidebar.radio(tr("Area di lavoro"), ["Commerciale · pubblica", "Progetto · riservata"], key="portal_area")
     try:
         auth = st.secrets.get("auth", {})
         google_configured = all(auth.get(k) for k in ("client_id", "client_secret", "cookie_secret", "redirect_uri", "server_metadata_url"))
@@ -223,13 +223,13 @@ def portal():
         email = str(st.user.get("email", "")).lower()
         if st.user.get("email_verified") is True and email in GOOGLE_ROLES:
             google_user = {"username": email, "role": GOOGLE_ROLES[email], "pdf": True}
-        if st.sidebar.button("Esci da Google"):
-            log.info("google logout user=%s", email)
+        if st.sidebar.button(tr("Esci da Google")):
+            log.info(tr("google logout user=%s"), email)
             st.session_state.clear()
             st.logout()
     if st.session_state.get("portal_user"):
-        if st.sidebar.button("Esci dall'account"):
-            log.info("logout user=%s", st.session_state["portal_user"]["username"])
+        if st.sidebar.button(tr("Esci dall'account")):
+            log.info(tr("logout user=%s"), st.session_state["portal_user"]["username"])
             st.session_state.clear()
             st.rerun()
     if area.startswith("Commerciale"):
@@ -239,12 +239,12 @@ def portal():
         st.stop()
     if google_user:
         if st.session_state.get("google_audit_user") != google_user["username"]:
-            log.info("google login user=%s", google_user["username"])
+            log.info(tr("google login user=%s"), google_user["username"])
             st.session_state["google_audit_user"] = google_user["username"]
-        st.sidebar.caption("Accesso Google: " + google_user["username"])
+        st.sidebar.caption(tr("Accesso Google: ") + google_user["username"])
         return google_user
     if google_logged_in:
-        st.error("Account Google non autorizzato o email non verificata.")
+        st.error(tr("Account Google non autorizzato o email non verificata."))
         render_footer()
         st.stop()
     try:
@@ -256,35 +256,35 @@ def portal():
         account = accounts.get(user["username"], {})
         if account.get("role") == user["role"]:
             user["pdf"] = account.get("pdf", False) is True
-            st.sidebar.caption("Accesso: " + user["username"])
+            st.sidebar.caption(tr("Accesso: ") + user["username"])
             return user
         st.session_state.pop("portal_user", None)
-    st.title("Area progetto riservata")
+    st.title(tr("Area progetto riservata"))
     if google_configured:
-        if st.button("Accedi con Google", type="primary"):
+        if st.button(tr("Accedi con Google"), type="primary"):
             st.login()
     else:
-        st.caption("Accesso Google in attesa di configurazione.")
+        st.caption(tr("Accesso Google in attesa di configurazione."))
     if not accounts:
-        st.warning("Accesso non configurato. Contattare l'amministratore.")
+        st.warning(tr("Accesso non configurato. Contattare l'amministratore."))
         render_footer()
         st.stop()
     with st.form("engineering_login"):
-        username = st.text_input("Utente")
-        password = st.text_input("Password", type="password")
+        username = st.text_input(tr("Utente"))
+        password = st.text_input(tr("Password"), type="password")
         submit = st.form_submit_button("Accedi")
     if submit:
         now = time.monotonic()
         if now < st.session_state.get("portal_retry", 0):
-            st.error("Attendi prima di riprovare.")
+            st.error(tr("Attendi prima di riprovare."))
         else:
             user = authenticate(username.strip(), password, accounts)
             if user:
                 st.session_state["portal_user"] = user
-                log.info("login success user=%s", user["username"])
+                log.info(tr("login success user=%s"), user["username"])
                 st.rerun()
             st.session_state["portal_retry"] = now + 5
-            log.warning("engineering login failed")
-            st.error("Credenziali non valide.")
+            log.warning(tr("engineering login failed"))
+            st.error(tr("Credenziali non valide."))
     render_footer()
     st.stop()
