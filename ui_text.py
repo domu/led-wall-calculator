@@ -53,9 +53,8 @@ def tr(key, language=None):
 
 
 def render_footer(separator=True):
-    if separator:
-        st.divider()
-    st.caption(f"© {date.today().year} Davide Pedretti Biagioni · {tr('version')} {APP_VERSION}")
+    st.sidebar.caption(f"© {date.today().year} Davide Pedretti Biagioni")
+    st.sidebar.caption(f"{tr('version')} {APP_VERSION}")
 
 
 def sizing_selector(key, language=None):
