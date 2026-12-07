@@ -53,7 +53,33 @@ def monitor_comparison(width, height):
     st.dataframe([{"Monitor":f'{d}"', tr("length_m"):round(w,3), "Altezza (m)":round(h,3), "Superficie (m²)":round(w*h,2), "LED / monitor (area)":round(width*height/(w*h),2)} for d,w,h in monitors], hide_index=True)
 
 
-def commercial():
+def pricing_admin(user):
+    return bool(user and user.get("role") == "admin" and user.get("username") in ("admin", "davide.pedrettibiagioni@gmail.com"))
+
+
+def pricing_settings(user):
+    if not pricing_admin(user):
+        return
+    with st.sidebar.expander("Configurazione commerciale"):
+        st.caption("Configurazione temporanea, valida solo per questa sessione.")
+        st.number_input("Costo acquisto cabinet (€)", min_value=0.0, value=0.0, step=1.0, key="pricing_cost")
+        st.number_input("Ricarico (%)", min_value=0.0, value=0.0, step=1.0, key="pricing_markup")
+
+
+def render_sale_price(user, count):
+    if not pricing_admin(user):
+        return
+    cost = st.session_state.get("pricing_cost", 0.0)
+    markup = st.session_state.get("pricing_markup", 0.0)
+    if cost <= 0:
+        return
+    from decimal import Decimal, ROUND_HALF_UP
+    unit = (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    st.metric("Prezzo vendita cabinet (IVA esclusa)", f"€ {unit:,.2f}")
+    st.metric("Totale vendita cabinet (IVA esclusa)", f"€ {unit * count:,.2f}")
+
+
+def commercial(user=None):
     st.title(tr("commercial_title"))
     st.caption("Calcolatore pubblico · nessun accesso richiesto")
     for key, value in st.session_state.get("commercial_inputs", {}).items():
@@ -92,6 +118,7 @@ def commercial():
         tariff = st.number_input("Tariffa €/kWh", min_value=0.0, value=0.28, key="pub_tariff")
         kwh, cost = annual_energy(power*nx*ny, fraction/100, hours, 365, tariff)
         st.write(f"Stima annua (365 giorni): {kwh:,.0f} kWh · € {cost:,.2f}")
+    render_sale_price(user, nx*ny)
     monitor_comparison(nx*cw/1000, ny*ch/1000)
     st.session_state["commercial_inputs"] = {k:v for k,v in st.session_state.items() if k.startswith("pub_")}
     st.session_state["commercial_transfer"] = dict(width=width,height=height,cw=cw,ch=ch,pitch=pitch,nx=nx,ny=ny,px=px,py=py,native=native,power=power,mode=mode,fraction=st.session_state.get("pub_fraction",35),hours=st.session_state.get("pub_hours",12.0),tariff=st.session_state.get("pub_tariff",.28))
@@ -132,7 +159,9 @@ def portal():
             st.session_state.clear()
             st.rerun()
     if area.startswith("Commerciale"):
-        commercial()
+        commercial_user = google_user or (None if google_logged_in else st.session_state.get("portal_user"))
+        pricing_settings(commercial_user)
+        commercial(commercial_user)
         render_footer()
         st.stop()
     if google_user:
@@ -140,6 +169,7 @@ def portal():
             log.info("google login user=%s", google_user["username"])
             st.session_state["google_audit_user"] = google_user["username"]
         st.sidebar.caption("Accesso Google: " + google_user["username"])
+        pricing_settings(google_user)
         return google_user
     if google_logged_in:
         st.error("Account Google non autorizzato o email non verificata.")
