@@ -68,14 +68,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     table = Table(rows, colWidths=[210, 35, 100, 100], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#173653")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#e2e8f0")),("ALIGN",(1,0),(-1,-1),"RIGHT"),("LINEABOVE",(0,-1),(-1,-1),1,colors.grey),("VALIGN",(0,0),(-1,-1),"TOP"),("BOTTOMPADDING",(0,0),(-1,-1),5)]))
     story.extend([table, Spacer(1, 10)])
-    signature = Table([
-        [paragraph("Luogo: _________________________"), paragraph("Data: _________________________")],
-        [paragraph("Per UD5"), paragraph("Per accettazione del cliente")],
-        [paragraph("____________________________"), paragraph("____________________________")],
-    ], colWidths=[222, 222], rowHeights=[24, 24, 30])
-    signature.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "MIDDLE")]))
-    story.extend([Spacer(1, 16), KeepTogether([paragraph("Accettazione dell'offerta", "Heading2"), signature]), PageBreak(),
-                  paragraph("Servizi e condizioni di fornitura", "Title")])
+    story.extend([PageBreak(), paragraph("Servizi e condizioni di fornitura", "Title")])
     specs = [f"Dimensioni: {width:.2f} x {height:.2f} m | Superficie: {width*height:.2f} m²",
              f"Tipo LED: {product_code or 'Configurazione personalizzata'}",
              f"Passo pixel: {pitch:g} mm" if pitch is not None else "Passo pixel: non specificato",
@@ -123,5 +116,29 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
         canvas.drawString(302, 50, "Via Privata Gaetano Sbodio 30/5 - 20134 Milano")
         canvas.drawRightString(A4[0]-36, 13, f"Pag. {doc.page}")
         canvas.restoreState()
-    SimpleDocTemplate(buffer, pagesize=A4, bottomMargin=90, topMargin=42, title="Offerte LED UD5", author="UD5", subject="Offerta commerciale LED wall").build(story, onFirstPage=footer, onLaterPages=footer)
+    def first_page(canvas, doc):
+        footer(canvas, doc)
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor("#173653"))
+        canvas.setFont("Helvetica-Bold", 12)
+        canvas.drawString(72, 174, "Accettazione dell'offerta")
+        canvas.setFont("Helvetica", 9)
+        canvas.drawString(72, 151, "Luogo: _________________________")
+        canvas.drawString(310, 151, "Data: _________________________")
+        canvas.setStrokeColor(colors.HexColor("#64748b"))
+        canvas.line(72, 106, 270, 106)
+        canvas.line(310, 106, 508, 106)
+        canvas.drawCentredString(171, 94, "Per UD5")
+        canvas.drawCentredString(409, 94, "Per accettazione del cliente")
+        canvas.restoreState()
+
+    from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame
+    doc = BaseDocTemplate(buffer, pagesize=A4, title="Offerte LED UD5", author="UD5", subject="Offerta commerciale LED wall")
+    first = Frame(72, 190, A4[0]-144, A4[1]-42-190, id="first")
+    later = Frame(72, 90, A4[0]-144, A4[1]-42-90, id="later")
+    doc.addPageTemplates([
+        PageTemplate(id="first", frames=[first], onPage=first_page, autoNextPageTemplate="later"),
+        PageTemplate(id="later", frames=[later], onPage=footer),
+    ])
+    doc.build(story)
     return buffer.getvalue()
