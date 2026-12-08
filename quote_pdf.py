@@ -72,7 +72,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
             story.append(paragraph(f"Licenza NoviSign: {money(extras['annual'])} / anno"))
         if extras["remote_annual"]:
             story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['remote_annual'])} / anno"))
-        story.append(paragraph("Canoni compresi per il primo anno solare."))
+        story.append(paragraph("Canoni compresi per il primo anno."))
     specs = [f"Dimensioni: {width:.2f} x {height:.2f} m | Superficie: {width*height:.2f} m²",
              f"Tipo LED: {product_code or 'Configurazione personalizzata'}",
              f"Passo pixel: {pitch:g} mm" if pitch is not None else "Passo pixel: non specificato",
