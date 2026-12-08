@@ -1769,7 +1769,22 @@ with layout_tab:
     if commercial_tab is not None:
         with commercial_tab:
             st.subheader(tr("Salva preventivo"))
-            customer = st.text_input(tr("Ragione sociale"), key="quote_customer")
+            customer = st.text_input(tr("Ragione sociale (facoltativa)"), key="quote_customer")
+            customer_details = {}
+            with st.expander(tr("Dati cliente e installazione (facoltativi)")):
+                fields = (
+                    ("address", "Indirizzo sede legale"), ("city", "CAP, città e provincia"),
+                    ("country", "Paese"), ("vat", "Partita IVA"),
+                    ("tax_code", "Codice fiscale"), ("contact", "Referente cliente"),
+                    ("email", "Email"), ("phone", "Telefono"),
+                    ("pec", "PEC"), ("sdi", "Codice SDI"),
+                )
+                for i in range(0, len(fields), 2):
+                    cols = st.columns(2)
+                    for col, (field, label) in zip(cols, fields[i:i+2]):
+                        customer_details[field] = col.text_input(tr(label), key="quote_customer_" + field).strip()
+                customer_details["installation_address"] = st.text_area(tr("Indirizzo di installazione LED"), key="quote_installation_address").strip()
+
             from datetime import datetime, timedelta
             from zoneinfo import ZoneInfo
             meta = st.columns(3)
@@ -1854,7 +1869,7 @@ with layout_tab:
                         quote_missing_dialog()
                 else:
                     from quote_pdf import build_quote_pdf
-                    st.download_button(tr("Scarica preventivo"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
+                    st.download_button(tr("Scarica preventivo"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras, customer_details=customer_details, pitch=pixel_pitch, product_code=product_code), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
             else:
                 st.caption(tr("Esportazione non autorizzata per questo profilo."))
 
