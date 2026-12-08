@@ -22,6 +22,7 @@ from wall_layout import (
 )
 from wiring_canvas import render_wiring_canvas
 from wiring_pdf import build_project_pdf
+from export_filename import pdf_filename
 from wiring_plan import (
     ETHERNET_PORT_PIXEL_CAPACITY,
     NETWORK_ROUTE_PRESETS,
@@ -1738,26 +1739,13 @@ with layout_tab:
             "IN indica il pannello d'ingresso del segmento."
         )
 
-    pdf_title = (
-        f"Schema LED wall - {selected_profile['name']}"
-        if selected_profile
-        else "Schema LED wall"
-    )
-    pdf_filename_base = (
-        selected_profile["project"] if selected_profile else "schema-led-wall"
-    )
-    pdf_filename = "".join(
-        character if character.isalnum() or character in "-_" else "-"
-        for character in pdf_filename_base
-    ).strip("-_") or "schema-led-wall"
-    pdf_filename = f"{pdf_filename}-{time.time_ns()}"
     with export_section:
         st.subheader(tr("Salva progetto anonimo"))
         if engineering_user["pdf"]:
             st.download_button(
                 tr("Scarica PDF (layout e schemi)"),
                 data=build_project_pdf(canvas_data, title=f"Schema LED wall - {environment} - {maintenance}"),
-                file_name="schema-led-wall.pdf",
+                file_name=pdf_filename("schema-led-wall"),
                 mime="application/pdf",
                 icon=":material/picture_as_pdf:",
                 key=f"download_project_pdf_{profile_widget_key}",
@@ -1789,7 +1777,7 @@ with layout_tab:
             st.metric(tr("Totale preventivo (IVA esclusa)"), f"€ {total_sale:,.2f}")
             if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
-                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name="preventivo-led-wall.pdf", mime="application/pdf")
+                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
             else:
                 st.caption(tr("Compila ragione sociale e prezzi dei componenti per esportare il preventivo."))
 
