@@ -1842,10 +1842,10 @@ with layout_tab:
             cabinet_sale = sale_amount(cabinet_cost(product_code), pricing_value("pricing_markup"))
             matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
             total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price)) + sum((Decimal(str(amount)) for _, status, amount in services if status == "Incluso"), Decimal("0"))
-            total_sale += extras["one_off"]
+            total_sale += extras["one_off"] + extras["annual"] + extras["remote_annual"]
             totals = st.columns(2)
-            totals[0].metric(tr("Totale una tantum (IVA esclusa)"), f"€ {total_sale:,.2f}")
-            totals[1].metric(tr("Canone annuale"), f"€ {extras['annual'] + extras['remote_annual']:,.2f}")
+            totals[0].metric(tr("Totale offerta primo anno (IVA esclusa)"), f"€ {total_sale:,.2f}")
+            totals[1].metric(tr("Rinnovo annuale dal secondo anno"), f"€ {extras['annual'] + extras['remote_annual']:,.2f}")
             missing = []
             if cabinet_sale <= 0:
                 missing.append(tr("Prezzo vendita cabinet"))
