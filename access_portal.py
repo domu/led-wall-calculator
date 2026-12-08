@@ -73,7 +73,7 @@ def pricing_value(key, default=None):
     return st.session_state.get(key, config.get(key, default))
 
 
-def pricing_settings(user, product_code=None, container=None):
+def pricing_settings(user, product_code=None, container=None, *, show_config=True, show_list=True):
     if not pricing_view(user):
         return
     from novastar_catalog import novastar_products
@@ -86,22 +86,23 @@ def pricing_settings(user, product_code=None, container=None):
             st.session_state[key] = st.session_state[widget_key]
         container.number_input(label, min_value=0.0, step=1.0, key=widget_key, on_change=update)
 
-    container = container if container is not None else st.sidebar
-    with container.expander(tr("Configurazione commerciale")):
-        st.caption(tr("Configurazione temporanea, valida solo per questa sessione."))
-        if pricing_admin(user):
-            if product_code in PRODUCTS:
-                st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
+    container = container if container is not None else st.container()
+    if show_config:
+        with container.expander(tr("Configurazione commerciale")):
+            st.caption(tr("Configurazione temporanea, valida solo per questa sessione."))
+            if pricing_admin(user):
+                if product_code in PRODUCTS:
+                    st.caption(f"{product_code}: € {cabinet_cost(product_code):,.2f} / cabinet (acquisto)")
+                else:
+                    price_input(st, tr("Costo acquisto cabinet (€)"), "pricing_cost")
             else:
-                price_input(st, "Costo acquisto cabinet (€)", "pricing_cost")
-        else:
-            st.metric(tr(tr("Costo acquisto cabinet (€)")), f"€ {cabinet_cost(product_code):,.2f}")
-            if product_code in PRODUCTS:
-                st.caption(product_code)
-                st.metric("Costo acquisto al m²", f"€ {pricing_value('cost_m2_' + product_code, PRODUCTS[product_code]['cost_m2']):,.2f}")
-        price_input(st, "Ricarico (%)", "pricing_markup", 30.0)
-        price_input(st, "Ricarico matrici (%)", "pricing_matrix_markup", 30.0)
-    if not pricing_admin(user):
+                st.metric(tr(tr("Costo acquisto cabinet (€)")), f"€ {cabinet_cost(product_code):,.2f}")
+                if product_code in PRODUCTS:
+                    st.caption(product_code)
+                    st.metric("Costo acquisto al m²", f"€ {pricing_value('cost_m2_' + product_code, PRODUCTS[product_code]['cost_m2']):,.2f}")
+            price_input(st, tr("Ricarico (%)"), "pricing_markup", 30.0)
+            price_input(st, tr("Ricarico matrici (%)"), "pricing_matrix_markup", 30.0)
+    if not show_list or not pricing_admin(user):
         return
     with container.expander(tr("Gestione listino")):
         st.caption("Prezzi di acquisto, IVA esclusa. Modifiche valide per questa sessione.")
