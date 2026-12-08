@@ -1779,7 +1779,7 @@ with layout_tab:
             st.caption(f"{tr('Scadenza')}: {(offer_date + timedelta(days=validity)):%d/%m/%Y}")
             payment = st.text_input(tr("Condizioni di pagamento"), value=tr("Da definire"), key="quote_payment")
             services = []
-            with st.expander(tr("Servizi inclusi, esclusi e opzionali")):
+            with st.expander(tr("Servizi accessori")):
                 for service_id, label in (
                     ("structure", "Struttura di sostegno"),
                     ("dismantling", "Smontaggio"),
@@ -1794,8 +1794,13 @@ with layout_tab:
                 ):
                     cols = st.columns([3, 2, 2], vertical_alignment="center")
                     cols[0].write(tr(label))
-                    status = cols[1].selectbox(tr("Stato"), ["Escluso", "Incluso", "Opzionale"], format_func=tr, key="quote_service_status_" + service_id, label_visibility="collapsed")
-                    amount = cols[2].number_input(tr("Prezzo vendita (€)"), min_value=0.0, key="quote_service_price_" + service_id, disabled=status == "Escluso", label_visibility="collapsed")
+                    customer_supply = service_id in ("structure", "power")
+                    options = ["Escluso", "Incluso", "Fornita dal cliente" if customer_supply else "Opzionale"]
+                    status_key = "quote_service_status_" + service_id
+                    if st.session_state.get(status_key, "Escluso") not in options:
+                        st.session_state[status_key] = "Escluso"
+                    status = cols[1].selectbox(tr("Stato"), options, format_func=lambda value: tr({"Escluso": "Esclusa", "Incluso": "Inclusa"}.get(value, value) if customer_supply else value), key=status_key, label_visibility="collapsed")
+                    amount = cols[2].number_input(tr("Prezzo vendita (€)"), min_value=0.0, key="quote_service_price_" + service_id, disabled=status in ("Escluso", "Fornita dal cliente"), label_visibility="collapsed")
                     services.append((label, status, amount))
             st.caption(tr("Il montaggio è gestito nella voce installazione. Le opzioni non concorrono al totale."))
             installation = st.text_area(tr("Installazione - descrizione"), key="quote_installation")
