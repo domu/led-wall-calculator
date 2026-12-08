@@ -7,7 +7,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 
-def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent=0, spare_price=0, environment="Da definire", maintenance="Da definire", *, services=(), offer_date=None, validity=15, salesperson="", payment="Da definire", extras=None, customer_details=None, pitch=None, product_code=None):
+def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent=0, spare_price=0, environment="Da definire", maintenance="Da definire", *, services=(), offer_date=None, validity=15, salesperson="", payment="Da definire", extras=None, customer_details=None, pitch=None, product_code=None, include_signatures=True):
     buffer = BytesIO()
     styles = getSampleStyleSheet()
     def paragraph(value, style="BodyText"):
@@ -118,6 +118,8 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
         canvas.restoreState()
     def first_page(canvas, doc):
         footer(canvas, doc)
+        if not include_signatures:
+            return
         canvas.saveState()
         canvas.setFillColor(colors.HexColor("#173653"))
         canvas.setFont("Helvetica-Bold", 12)
@@ -134,7 +136,8 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
 
     from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame
     doc = BaseDocTemplate(buffer, pagesize=A4, title="Offerte LED UD5", author="UD5", subject="Offerta commerciale LED wall")
-    first = Frame(72, 190, A4[0]-144, A4[1]-42-190, id="first")
+    first_bottom = 190 if include_signatures else 90
+    first = Frame(72, first_bottom, A4[0]-144, A4[1]-42-first_bottom, id="first")
     later = Frame(72, 90, A4[0]-144, A4[1]-42-90, id="later")
     doc.addPageTemplates([
         PageTemplate(id="first", frames=[first], onPage=first_page, autoNextPageTemplate="later"),
