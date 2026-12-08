@@ -1808,7 +1808,7 @@ with layout_tab:
                 novisign = st.checkbox(tr("Licenza NoviSign - 250 €/anno"), key="quote_extra_novisign")
                 if player != "Windows":
                     st.session_state["quote_extra_remote"] = False
-                remote = st.checkbox(tr("Assistenza remota PC Windows - 60 €/mese"), key="quote_extra_remote", disabled=player != "Windows")
+                remote = st.checkbox(tr("Assistenza remota PC Windows - 60 €/anno"), key="quote_extra_remote", disabled=player != "Windows")
                 extras = quote_extras(player, novisign, remote)
                 st.caption(f"{tr('Player')}: € {extras['one_off']:,.2f}")
 
@@ -1823,10 +1823,9 @@ with layout_tab:
             matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
             total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price)) + sum((Decimal(str(amount)) for _, status, amount in services if status == "Incluso"), Decimal("0"))
             total_sale += extras["one_off"]
-            totals = st.columns(3)
+            totals = st.columns(2)
             totals[0].metric(tr("Totale una tantum (IVA esclusa)"), f"€ {total_sale:,.2f}")
-            totals[1].metric(tr("Canone annuale"), f"€ {extras['annual']:,.2f}")
-            totals[2].metric(tr("Canone mensile"), f"€ {extras['monthly']:,.2f}")
+            totals[1].metric(tr("Canone annuale"), f"€ {extras['annual'] + extras['remote_annual']:,.2f}")
             if cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
                 st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
