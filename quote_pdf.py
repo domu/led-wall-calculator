@@ -18,7 +18,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     spare = Decimal(str(spare_price))
     total = cabinet_sale * count + matrix_sale + install + spare + sum((Decimal(str(amount)) for _, status, amount in services if status == 'Incluso'), Decimal('0'))
     extras = extras or {"player": "none", "one_off": Decimal("0"), "annual": Decimal("0"), "remote_annual": Decimal("0")}
-    total += extras["one_off"]
+    total += extras["one_off"] + extras["annual"] + extras["remote_annual"]
     offer_date = offer_date or date.today()
     expiry = offer_date + timedelta(days=validity)
     styles['Title'].textColor = colors.HexColor('#173653')
@@ -58,17 +58,21 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
             rows.append([paragraph(label), "1", money(Decimal(str(amount))), money(Decimal(str(amount)))])
     if extras["player"] != "none":
         rows.append([paragraph("Extra - Player " + extras["player"]), "1", money(extras["one_off"]), money(extras["one_off"])])
-    rows.append(["Totale una tantum IVA esclusa", "", "", money(total)])
+    if extras["annual"]:
+        rows.append([paragraph("Extra - Licenza NoviSign (primo anno)"), "1", money(extras["annual"]), money(extras["annual"])])
+    if extras["remote_annual"]:
+        rows.append([paragraph("Extra - Assistenza remota Windows (primo anno)"), "1", money(extras["remote_annual"]), money(extras["remote_annual"])])
+    rows.append([paragraph("Totale offerta IVA esclusa"), "", "", money(total)])
     table = Table(rows, colWidths=[210, 35, 100, 100], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#173653")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#e2e8f0")),("ALIGN",(1,0),(-1,-1),"RIGHT"),("LINEABOVE",(0,-1),(-1,-1),1,colors.grey),("VALIGN",(0,0),(-1,-1),"TOP"),("BOTTOMPADDING",(0,0),(-1,-1),5)]))
     story.extend([table, Spacer(1, 10)])
     if extras["annual"] or extras["remote_annual"]:
-        story.append(paragraph("Extra - Canoni ricorrenti (IVA esclusa)", "Heading2"))
+        story.append(paragraph("Canoni annuali - rinnovi (IVA esclusa)", "Heading2"))
         if extras["annual"]:
             story.append(paragraph(f"Licenza NoviSign: {money(extras['annual'])} / anno"))
         if extras["remote_annual"]:
             story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['remote_annual'])} / anno"))
-        story.append(paragraph("Canoni non compresi nel totale una tantum."))
+        story.append(paragraph("Canoni compresi per il primo anno solare."))
     specs = [f"Dimensioni: {width:.2f} x {height:.2f} m | Superficie: {width*height:.2f} m²",
              f"Tipo LED: {product_code or 'Configurazione personalizzata'}",
              f"Passo pixel: {pitch:g} mm" if pitch is not None else "Passo pixel: non specificato",
