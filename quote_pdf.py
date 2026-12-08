@@ -68,6 +68,20 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     table = Table(rows, colWidths=[210, 35, 100, 100], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#173653")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#e2e8f0")),("ALIGN",(1,0),(-1,-1),"RIGHT"),("LINEABOVE",(0,-1),(-1,-1),1,colors.grey),("VALIGN",(0,0),(-1,-1),"TOP"),("BOTTOMPADDING",(0,0),(-1,-1),5)]))
     story.extend([table, Spacer(1, 10)])
+    signature = Table([
+        [paragraph("Luogo: _________________________"), paragraph("Data: _________________________")],
+        [paragraph("Per UD5"), paragraph("Per accettazione del cliente")],
+        [paragraph("____________________________"), paragraph("____________________________")],
+    ], colWidths=[222, 222], rowHeights=[24, 24, 30])
+    signature.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "MIDDLE")]))
+    story.extend([Spacer(1, 16), KeepTogether([paragraph("Accettazione dell'offerta", "Heading2"), signature]), PageBreak(),
+                  paragraph("Servizi e condizioni di fornitura", "Title")])
+    specs = [f"Dimensioni: {width:.2f} x {height:.2f} m | Superficie: {width*height:.2f} m²",
+             f"Tipo LED: {product_code or 'Configurazione personalizzata'}",
+             f"Passo pixel: {pitch:g} mm" if pitch is not None else "Passo pixel: non specificato",
+             f"Ambiente: {environment} | Manutenzione: {maintenance}",
+             f"Controller video: {model or 'Non previsto'}"]
+    story.extend([KeepTogether([paragraph("Specifiche della fornitura", "Heading2"), SpecBox(specs)])])
     if extras["annual"] or extras["remote_annual"]:
         story.append(paragraph("Canoni annuali - rinnovi (IVA esclusa)", "Heading2"))
         if extras["annual"]:
@@ -75,13 +89,6 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
         if extras["remote_annual"]:
             story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['remote_annual'])} / anno"))
         story.append(paragraph("Canoni compresi per il primo anno."))
-    specs = [f"Dimensioni: {width:.2f} x {height:.2f} m | Superficie: {width*height:.2f} m²",
-             f"Tipo LED: {product_code or 'Configurazione personalizzata'}",
-             f"Passo pixel: {pitch:g} mm" if pitch is not None else "Passo pixel: non specificato",
-             f"Ambiente: {environment} | Manutenzione: {maintenance}",
-             f"Controller video: {model or 'Non previsto'}"]
-    story.extend([Spacer(1, 8), KeepTogether([paragraph("Specifiche della fornitura", "Heading2"), SpecBox(specs)]), PageBreak(),
-                  paragraph("Servizi e condizioni di fornitura", "Title")])
     if installation.strip() or install or customer_details.get("installation_address"):
         story.append(paragraph("Installazione", "Heading2"))
         if installation.strip():
