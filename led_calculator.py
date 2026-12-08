@@ -1846,6 +1846,7 @@ with layout_tab:
             totals = st.columns(2)
             totals[0].metric(tr("Totale offerta primo anno (IVA esclusa)"), f"€ {total_sale:,.2f}")
             totals[1].metric(tr("Rinnovo annuale dal secondo anno"), f"€ {extras['annual'] + extras['remote_annual']:,.2f}")
+            include_signatures = st.checkbox(tr("Includi spazio firme per accettazione"), value=True, key="quote_include_signatures")
             missing = []
             if cabinet_sale <= 0:
                 missing.append(tr("Prezzo vendita cabinet"))
@@ -1869,7 +1870,7 @@ with layout_tab:
                         quote_missing_dialog()
                 else:
                     from quote_pdf import build_quote_pdf
-                    st.download_button(tr("Scarica preventivo"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras, customer_details=customer_details, pitch=pixel_pitch, product_code=product_code), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
+                    st.download_button(tr("Scarica preventivo"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras, customer_details=customer_details, pitch=pixel_pitch, product_code=product_code, include_signatures=include_signatures), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
             else:
                 st.caption(tr("Esportazione non autorizzata per questo profilo."))
 
