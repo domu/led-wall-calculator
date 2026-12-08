@@ -1769,6 +1769,34 @@ with layout_tab:
         with commercial_tab:
             st.subheader(tr("Salva preventivo"))
             customer = st.text_input(tr("Ragione sociale"), key="quote_customer")
+            from datetime import datetime, timedelta
+            from zoneinfo import ZoneInfo
+            meta = st.columns(3)
+            offer_date = meta[0].date_input(tr("Data offerta"), value=datetime.now(ZoneInfo("Europe/Rome")).date(), key="quote_date")
+            validity = meta[1].number_input(tr("Validità (giorni solari)"), min_value=1, value=15, step=1, key="quote_validity")
+            salesperson = meta[2].text_input(tr("Nome commerciale"), value=engineering_user["username"], key="quote_salesperson")
+            st.caption(f"{tr('Scadenza')}: {(offer_date + timedelta(days=validity)):%d/%m/%Y}")
+            payment = st.text_input(tr("Condizioni di pagamento"), value=tr("Da definire"), key="quote_payment")
+            services = []
+            with st.expander(tr("Servizi inclusi, esclusi e opzionali")):
+                for service_id, label in (
+                    ("structure", "Struttura di sostegno"),
+                    ("dismantling", "Smontaggio"),
+                    ("support", "Assistenza tecnica"),
+                    ("power", "Fornitura elettrica in prossimità dello schermo"),
+                    ("site", "Costi di cantiere"),
+                    ("permits", "Permessi e autorizzazioni"),
+                    ("transport", "Trasporto"),
+                    ("commissioning", "Collaudo"),
+                    ("training", "Formazione"),
+                    ("maintenance", "Servizi di manutenzione"),
+                ):
+                    cols = st.columns([3, 2, 2], vertical_alignment="center")
+                    cols[0].write(tr(label))
+                    status = cols[1].selectbox(tr("Stato"), ["Escluso", "Incluso", "Opzionale"], format_func=tr, key="quote_service_status_" + service_id, label_visibility="collapsed")
+                    amount = cols[2].number_input(tr("Prezzo vendita (€)"), min_value=0.0, key="quote_service_price_" + service_id, disabled=status == "Escluso", label_visibility="collapsed")
+                    services.append((label, status, amount))
+            st.caption(tr("Il montaggio è gestito nella voce installazione. Le opzioni non concorrono al totale."))
             installation = st.text_area(tr("Installazione - descrizione"), key="quote_installation")
             installation_price = st.number_input(tr("Prezzo vendita installazione (€)"), min_value=0.0, key="quote_installation_price")
             spare_percent = st.number_input(tr("Spare part (%)"), min_value=0.0, max_value=100.0, key="quote_spare_percent")
@@ -1783,13 +1811,13 @@ with layout_tab:
                 return (Decimal(str(cost)) * (1 + Decimal(str(markup))/100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             cabinet_sale = sale_amount(cabinet_cost(product_code), pricing_value("pricing_markup"))
             matrix_sale = sale_amount(matrix_cost, pricing_value("pricing_matrix_markup"))
-            total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price))
+            total_sale = cabinet_sale * panel_count + matrix_sale + Decimal(str(installation_price)) + Decimal(str(spare_price)) + sum((Decimal(str(amount)) for _, status, amount in services if status == "Incluso"), Decimal("0"))
             st.metric(tr("Totale preventivo (IVA esclusa)"), f"€ {total_sale:,.2f}")
-            if customer.strip() and cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
+            if cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
                 from quote_pdf import build_quote_pdf
-                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
+                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
             else:
-                st.caption(tr("Compila ragione sociale e prezzi dei componenti per esportare il preventivo."))
+                st.caption(tr("Verifica prezzi dei componenti e permessi PDF per esportare il preventivo."))
 
     with save_section:
         st.subheader(tr("Salvataggio schema"))
