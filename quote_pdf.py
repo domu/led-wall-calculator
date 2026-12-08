@@ -17,7 +17,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     install = Decimal(str(installation_price))
     spare = Decimal(str(spare_price))
     total = cabinet_sale * count + matrix_sale + install + spare + sum((Decimal(str(amount)) for _, status, amount in services if status == 'Incluso'), Decimal('0'))
-    extras = extras or {"player": "none", "one_off": Decimal("0"), "annual": Decimal("0"), "monthly": Decimal("0")}
+    extras = extras or {"player": "none", "one_off": Decimal("0"), "annual": Decimal("0"), "remote_annual": Decimal("0")}
     total += extras["one_off"]
     offer_date = offer_date or date.today()
     expiry = offer_date + timedelta(days=validity)
@@ -38,12 +38,12 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     table = Table(rows, colWidths=[190, 40, 100, 100], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#173653")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#e2e8f0")),("ALIGN",(1,0),(-1,-1),"RIGHT"),("LINEABOVE",(0,-1),(-1,-1),1,colors.grey),("VALIGN",(0,0),(-1,-1),"TOP"),("BOTTOMPADDING",(0,0),(-1,-1),8)]))
     story.extend([table, Spacer(1, 16), paragraph("Installazione", "Heading2"), paragraph(installation), paragraph("Note", "Heading2"), paragraph(notes)])
-    if extras["annual"] or extras["monthly"]:
+    if extras["annual"] or extras["remote_annual"]:
         story.append(paragraph("Extra - Canoni ricorrenti (IVA esclusa)", "Heading2"))
         if extras["annual"]:
             story.append(paragraph(f"Licenza NoviSign: {money(extras['annual'])} / anno"))
-        if extras["monthly"]:
-            story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['monthly'])} / mese"))
+        if extras["remote_annual"]:
+            story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['remote_annual'])} / anno"))
         story.append(paragraph("Canoni non compresi nel totale una tantum."))
     story.append(paragraph("Prestazioni escluse e opzionali", "Heading2"))
     for label, status, amount in services:
