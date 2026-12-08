@@ -45,7 +45,7 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
         if extras["remote_annual"]:
             story.append(paragraph(f"Assistenza remota PC Windows: {money(extras['remote_annual'])} / anno"))
         story.append(paragraph("Canoni non compresi nel totale una tantum."))
-    story.append(paragraph("Prestazioni escluse e opzionali", "Heading2"))
+    story.append(paragraph("Prestazioni escluse, opzionali e a carico del cliente", "Heading2"))
     for label, status, amount in services:
         if status != "Incluso":
             story.append(paragraph(f"{label}: {status}" + (f" - {money(Decimal(str(amount)))}" if status == "Opzionale" else "")))
