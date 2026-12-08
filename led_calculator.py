@@ -1831,11 +1831,33 @@ with layout_tab:
             totals = st.columns(2)
             totals[0].metric(tr("Totale una tantum (IVA esclusa)"), f"€ {total_sale:,.2f}")
             totals[1].metric(tr("Canone annuale"), f"€ {extras['annual'] + extras['remote_annual']:,.2f}")
-            if cabinet_sale > 0 and (not model or matrix_sale > 0) and engineering_user["pdf"]:
-                from quote_pdf import build_quote_pdf
-                st.download_button(tr("Scarica preventivo PDF"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
+            missing = []
+            if cabinet_sale <= 0:
+                missing.append(tr("Prezzo vendita cabinet"))
+            if model and matrix_sale <= 0:
+                missing.append(tr("Prezzo vendita controller") + " - " + str(model))
+            if not salesperson.strip():
+                missing.append(tr("Nome commerciale"))
+            if installation_price > 0 and not installation.strip():
+                missing.append(tr("Installazione - descrizione"))
+            if engineering_user["pdf"]:
+                if missing:
+                    @st.dialog(tr("Completa i dati del preventivo"))
+                    def quote_missing_dialog():
+                        st.warning(tr("Completa le seguenti voci prima di scaricare il preventivo."))
+                        for item in missing:
+                            st.write("• " + item)
+                        if st.button(tr("Chiudi"), key="quote_missing_close"):
+                            st.rerun()
+
+                    if st.button(tr("Scarica preventivo"), key="quote_validate_download"):
+                        quote_missing_dialog()
+                else:
+                    from quote_pdf import build_quote_pdf
+                    st.download_button(tr("Scarica preventivo"), data=build_quote_pdf(customer, wall_width_m, wall_height_m, panel_count, cabinet_sale, model, matrix_sale, installation, installation_price, notes, spare_percent, spare_price, environment, maintenance, services=services, offer_date=offer_date, validity=validity, salesperson=salesperson, payment=payment, extras=extras), file_name=pdf_filename("preventivo-led-wall", customer), mime="application/pdf")
             else:
-                st.caption(tr("Verifica prezzi dei componenti e permessi PDF per esportare il preventivo."))
+                st.caption(tr("Esportazione non autorizzata per questo profilo."))
+
 
     with save_section:
         st.subheader(tr("Salvataggio schema"))
