@@ -51,8 +51,10 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
     rows = [["Descrizione", "Qtà", "Prezzo unitario", "Totale"], ["Cabinet", str(count), money(cabinet_sale), money(cabinet_sale*count)]]
     if model:
         rows.append([paragraph("Controller video - " + model), "1", money(matrix_sale), money(matrix_sale)])
-    rows.append([f"Spare part ({spare_percent:g}%)", "1", money(spare), money(spare)])
-    rows.append(["Installazione", "1", money(install), money(install)])
+    if spare_percent or spare:
+        rows.append([f"Spare part ({spare_percent:g}%)", "1", money(spare), money(spare)])
+    if installation.strip() or install:
+        rows.append(["Installazione", "1", money(install), money(install)])
     for label, status, amount in services:
         if status == "Incluso":
             rows.append([paragraph(label), "1", money(Decimal(str(amount))), money(Decimal(str(amount)))])
@@ -79,16 +81,22 @@ def build_quote_pdf(customer, width, height, count, cabinet_sale, model, matrix_
              f"Ambiente: {environment} | Manutenzione: {maintenance}",
              f"Controller video: {model or 'Non previsto'}"]
     story.extend([Spacer(1, 8), KeepTogether([paragraph("Specifiche della fornitura", "Heading2"), SpecBox(specs)]), PageBreak(),
-                  paragraph("Servizi e condizioni di fornitura", "Title"), paragraph("Installazione", "Heading2"),
-                  paragraph(installation or "Da definire")])
+                  paragraph("Servizi e condizioni di fornitura", "Title")])
+    if installation.strip() or install or customer_details.get("installation_address"):
+        story.append(paragraph("Installazione", "Heading2"))
+        if installation.strip():
+            story.append(paragraph(installation))
     if customer_details.get("installation_address"):
         story.append(paragraph("Indirizzo di installazione: " + customer_details["installation_address"]))
-    story.append(paragraph("Prestazioni escluse, opzionali e a carico del cliente", "Heading2"))
+    if any(status != "Incluso" for _, status, _ in services):
+        story.append(paragraph("Prestazioni escluse, opzionali e a carico del cliente", "Heading2"))
     for label, status, amount in services:
         if status != "Incluso":
             story.append(paragraph(f"{label}: {status}" + (f" - {money(Decimal(str(amount)))}" if status == "Opzionale" else "")))
     story.extend([Spacer(1, 10), paragraph("Condizioni commerciali", "Heading2"), paragraph("Pagamento: " + payment), paragraph(f"Validità: {validity} giorni solari. Importi IVA esclusa.")])
-    story.extend([paragraph("Note", "Heading2"), paragraph(notes or "—"), paragraph("Riferimento commerciale", "Heading2"), paragraph(salesperson or "Da definire")])
+    if notes.strip():
+        story.extend([paragraph("Note", "Heading2"), paragraph(notes)])
+    story.extend([paragraph("Riferimento commerciale", "Heading2"), paragraph(salesperson or "Da definire")])
     def footer(canvas, doc):
         canvas.saveState()
         canvas.setStrokeColor(colors.HexColor("#cbd5e1"))
