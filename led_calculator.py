@@ -51,7 +51,6 @@ st.set_page_config(
 from user_manual import build_user_manual
 
 engineering_user = portal()
-pricing_menu_anchor = st.sidebar.container()
 transfer = st.session_state.pop("commercial_transfer", None)
 if transfer:
     st.session_state["project_import"] = transfer
@@ -458,7 +457,22 @@ if selected_profile:
         f"Progetto {selected_profile['project']}"
     )
 
-layout_tab = st.container()
+product_code = matching_product(panel_width_mm, panel_height_mm, pixel_pitch, environment)
+commercial_tab = None
+list_tab = None
+if pricing_admin(engineering_user):
+    layout_tab, commercial_tab, list_tab = st.tabs([tr("project_title"), tr("Configurazione commerciale"), tr("Gestione listino")])
+elif pricing_view(engineering_user):
+    layout_tab, commercial_tab = st.tabs([tr("project_title"), tr("Configurazione commerciale")])
+else:
+    layout_tab = st.container()
+
+if list_tab is not None:
+    pricing_settings(engineering_user, product_code, list_tab, show_config=False)
+if commercial_tab is not None:
+    pricing_settings(engineering_user, product_code, commercial_tab, show_list=False)
+    with commercial_tab:
+        render_sale_price(engineering_user, panel_count, product_code)
 
 with layout_tab:
     st.header(tr("project_title"), icon=":material/visibility:")
@@ -482,10 +496,7 @@ with layout_tab:
         [tr("overview"), tr("matrix"), tr("network"), tr("power")]
     )
     with overview_tab:
-        product_code = matching_product(panel_width_mm, panel_height_mm, pixel_pitch, environment)
-        pricing_settings(engineering_user, product_code, pricing_menu_anchor)
         st.caption(f"Ambiente: {environment} · Manutenzione: {maintenance}")
-        render_sale_price(engineering_user, panel_count, product_code)
         with st.expander("Configurazione", expanded=True, icon=":material/tune:"):
             wall_cols = st.columns(4)
             wall_cols[0].metric("Pannelli", f"{panels_base} × {panels_height}")
@@ -1754,9 +1765,8 @@ with layout_tab:
         else:
             st.info(tr("Download PDF riservato agli utenti con permesso di esportazione."))
 
-    with export_section:
-        if pricing_view(engineering_user):
-            st.divider()
+    if commercial_tab is not None:
+        with commercial_tab:
             st.subheader(tr("Salva preventivo"))
             customer = st.text_input(tr("Ragione sociale"), key="quote_customer")
             installation = st.text_area(tr("Installazione - descrizione"), key="quote_installation")
