@@ -546,15 +546,19 @@ def validate_wiring_plan(plan: Any) -> dict[str, Any]:
             normalized_panel_ids,
             entry_panel_id,
         )
-        power_segments.append(
-            {
-                "id": segment_id,
-                "source_point_id": source_point_id,
-                "preset": preset,
-                "entry_panel_id": entry_panel_id,
-                "panel_ids": normalized_panel_ids,
-            }
-        )
+        normalized = {
+            "id": segment_id,
+            "source_point_id": source_point_id,
+            "preset": preset,
+            "entry_panel_id": entry_panel_id,
+            "panel_ids": normalized_panel_ids,
+        }
+        limit = segment.get("limit_watts")
+        if limit is not None:
+            if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit <= 0:
+                raise ValueError("Il limite della linea deve essere una potenza positiva in W.")
+            normalized["limit_watts"] = limit
+        power_segments.append(normalized)
         power_segment_ids.add(segment_id.casefold())
 
     return {

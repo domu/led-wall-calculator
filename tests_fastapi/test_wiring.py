@@ -94,8 +94,12 @@ class WiringTests(unittest.TestCase):
                                     data={**network, "revision": 2, "panels": "P2-1", "entry": "P2-1", "backup": ""})
             self.assertEqual(duplicate.status_code, 422)
             power = {"token": token, "revision": 2, "preset": "manual", "panels": "P1-1 P1-2",
-                     "source_x": "-5", "source_y": "25", "waypoints": "10; 10"}
+                     "source_x": "-5", "source_y": "25", "waypoints": "10; 10", "limit_watts": "800"}
+            invalid = client.post(editor + "?kind=power", auth=auth, data={**power, "limit_watts": "0"})
+            self.assertEqual(invalid.status_code, 422)
             self.assertIn("400 W", client.post(editor + "?kind=power", auth=auth, data=power).text)
+            reopened = client.get(editor + "?kind=power&segment=AC1", auth=auth)
+            self.assertIn('name="limit_watts" min="0" step="any" value="800.0"', reopened.text)
             record = ProjectStore(archive.engine).get(int(path.rsplit("/", 1)[1]))
             plan = record["wiring"]["plan"]
             self.assertTrue(any(point["kind"] == "power" and point["x"] == -0.05 for point in plan["points"]))

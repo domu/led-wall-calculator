@@ -145,6 +145,12 @@ def edit_segment(plan, layout, kind, segment_id, fields, *, remove=False):
             plan["points"].append({"id": source_id, "kind": "power", **position})
         segment = {"id": segment_id, "preset": preset, "entry_panel_id": entry, "panel_ids": ordered,
                    "source_point_id": source_id}
+        limit = fields.get("limit_watts", current.get("limit_watts", "") if current else "")
+        if limit != "":
+            try:
+                segment["limit_watts"] = float(limit)
+            except ValueError as exc:
+                raise ValueError("Inserisci un limite della linea valido in W.") from exc
     feed_path(plan, layout, kind, segment, fields)
     segments.append(segment)
     return validate_wiring_plan(plan)
@@ -171,6 +177,11 @@ def editor_router(workspaces, authorize, templates, require_pdf):
                 "panels": " ".join(current["panel_ids"]) if current else "",
                 "source": current.get("source_point_id", "") if current else "",
             }
+            if kind == "power":
+                limit = current.get("limit_watts") if current else None
+                if limit is None and geometry[6] and settings.get("cabinets_per_line"):
+                    limit = geometry[6] * settings["cabinets_per_line"]
+                values["limit_watts"] = limit if limit is not None else ""
             saved_feed = next((route for route in plan["routes"]
                                if route["id"] == f"tratta-{kind}-{segment_id}"), None)
             if saved_feed:
@@ -200,7 +211,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],
             "panels": data["panels"], "occupied": occupied, "paths": paths, "network_colors": network_colors(segment_index),
             "cabinet_pixels": geometry[4] * geometry[5], "ethernet_capacity": ETHERNET_PORT_PIXEL_CAPACITY,
-            "cabinet_watts": geometry[6], "cabinets_per_line": settings.get("cabinets_per_line"),
+            "cabinet_watts": geometry[6],
         }, status_code=status, headers=private)
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)
@@ -217,6 +228,8 @@ def editor_router(workspaces, authorize, templates, require_pdf):
                 raise HTTPException(403, "Modulo non valido.")
             values = {key: str(form.get(key, "")) for key in
                       ("panels", "entry", "preset", "controller", "main", "backup", "source", "source_x", "source_y", "waypoints")}
+            if "limit_watts" in form:
+                values["limit_watts"] = str(form["limit_watts"]).strip()
             remove = form.get("action") == "remove"
         owner = request.state.user["id"]
         record = await run_in_threadpool(workspaces.get, project_id, owner)

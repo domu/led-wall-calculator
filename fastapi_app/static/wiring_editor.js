@@ -22,12 +22,13 @@ function showPortLoad(cabinetCount) {
 }
 
 function showPowerLoad(cabinetCount) {
+  const watts = cabinetCount * data.cabinetWatts;
+  const limit = form.elements.limit_watts.valueAsNumber;
   if (data.cabinetWatts > 0) {
-    document.querySelector("#line-watts").textContent = wattsFormat.format(cabinetCount * data.cabinetWatts) + " W";
+    document.querySelector("#line-watts").textContent = wattsFormat.format(watts) + " W";
   }
-  if (data.cabinetsPerLine > 0) {
-    document.querySelector("#line-usage").textContent = percentFormat.format(cabinetCount / data.cabinetsPerLine);
-  }
+  document.querySelector("#line-usage").textContent = data.cabinetWatts > 0 && limit > 0
+    ? percentFormat.format(watts / limit) : "—";
 }
 
 function panelIds() {
@@ -84,6 +85,7 @@ for (const button of cabinetButtons) {
   });
 }
 form.elements.panels.addEventListener("input", updateSelection);
+form.elements.limit_watts?.addEventListener("input", updateSelection);
 
 if (data.kind === "network") {
   const selects = [...form.querySelectorAll("[data-port]")];
