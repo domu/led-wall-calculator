@@ -159,7 +159,7 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .wiring-port-fields { margin-top: .75rem; align-items: stretch; }
 .wiring-port-fields label { grid-template-rows: 1fr auto; min-width: 0; }
 .wiring-port-fields select { min-height: 44px; }
-.wiring-port-load { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin: .65rem 0; }
+.wiring-port-load { margin: .65rem 0; }
 .free-form fieldset { border: 1px solid var(--line); border-radius: .5rem; padding: .8rem; margin: 0 0 .75rem; min-width: 0; }
 .free-form legend { font-weight: 750; padding: 0 .35rem; }
 .free-form .fields, .free-form .action-row { margin-top: .55rem; }

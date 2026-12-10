@@ -16,15 +16,9 @@ function showPortLoad(cabinetCount) {
   const pixels = cabinetCount * data.cabinetPixels;
   const usage = percentFormat.format(pixels / data.ethernetCapacity);
   document.querySelector("#circuit-pixels").textContent = integerFormat.format(pixels) + " px";
-  document.querySelector("#ethernet-usage").textContent = usage;
-  document.querySelector("#ethernet-preview").hidden = Boolean(form.elements.main.value || form.elements.backup.value);
-  for (const name of ["main", "backup"]) {
-    const port = form.elements[name].value;
-    const load = document.querySelector("#" + name + "-load");
-    load.hidden = !port;
-    load.querySelector("dd").textContent = port.startsWith("ethernet:")
-      ? usage : "Capacità non disponibile";
-  }
+  const ports = [form.elements.main.value, form.elements.backup.value].filter(Boolean);
+  const opticalOnly = ports.length > 0 && ports.every((port) => port.startsWith("optical:"));
+  document.querySelector("#ethernet-usage").textContent = opticalOnly ? "Capacità non disponibile" : usage;
 }
 
 function showPowerLoad(cabinetCount) {
