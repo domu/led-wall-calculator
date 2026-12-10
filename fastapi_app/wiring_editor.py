@@ -200,6 +200,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],
             "panels": data["panels"], "occupied": occupied, "paths": paths, "network_colors": network_colors(segment_index),
             "cabinet_pixels": geometry[4] * geometry[5], "ethernet_capacity": ETHERNET_PORT_PIXEL_CAPACITY,
+            "cabinet_watts": geometry[6], "cabinets_per_line": settings.get("cabinets_per_line"),
         }, status_code=status, headers=private)
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)

@@ -9,6 +9,7 @@ const ctx = canvas.getContext("2d");
 const availableCabinets = new Set(cabinetButtons.filter((button) => !button.disabled)
   .map((button) => button.dataset.cabinet));
 const integerFormat = new Intl.NumberFormat("it-IT");
+const wattsFormat = new Intl.NumberFormat("it-IT", {maximumFractionDigits: 2});
 const percentFormat = new Intl.NumberFormat("it-IT", {style: "percent", maximumFractionDigits: 2});
 
 function showPortLoad(cabinetCount) {
@@ -26,6 +27,15 @@ function showPortLoad(cabinetCount) {
   }
 }
 
+function showPowerLoad(cabinetCount) {
+  if (data.cabinetWatts > 0) {
+    document.querySelector("#line-watts").textContent = wattsFormat.format(cabinetCount * data.cabinetWatts) + " W";
+  }
+  if (data.cabinetsPerLine > 0) {
+    document.querySelector("#line-usage").textContent = percentFormat.format(cabinetCount / data.cabinetsPerLine);
+  }
+}
+
 function panelIds() {
   return form.elements.panels.value.toUpperCase().split(/[\s,]+/).filter(Boolean);
 }
@@ -33,6 +43,7 @@ function panelIds() {
 function updateSelection() {
   const selected = new Set(panelIds().filter((id) => availableCabinets.has(id)));
   if (data.kind === "network") showPortLoad(selected.size);
+  else showPowerLoad(selected.size);
   for (const button of cabinetButtons) {
     button.setAttribute("aria-pressed", selected.has(button.dataset.cabinet));
   }

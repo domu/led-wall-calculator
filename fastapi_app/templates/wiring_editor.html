@@ -45,6 +45,22 @@
           {% endfor %}
         </select>
       </label>
+      <dl class="metrics wiring-port-load" aria-label="Carico della linea" aria-live="polite">
+        <div>
+          <dt>Potenza totale della linea</dt>
+          <dd id="line-watts">{{ '0 W' if cabinet_watts else 'Potenza per cabinet da impostare' }}</dd>
+        </div>
+        <div>
+          <dt>Carico della linea{% if cabinets_per_line %} · limite {{ cabinets_per_line }} cabinet{% endif %}</dt>
+          <dd id="line-usage">{{ '0%' if cabinets_per_line else 'Limite non impostato' }}</dd>
+        </div>
+      </dl>
+      {% if not cabinet_watts or not cabinets_per_line %}
+      <div class="action-row">
+        {% if not cabinet_watts %}<a href="/projects/{{ project.id }}/wiring#panoramica">Imposta potenza cabinet</a>{% endif %}
+        {% if not cabinets_per_line %}<a href="/projects/{{ project.id }}/wiring#matrice">Imposta cabinet per linea</a>{% endif %}
+      </div>
+      {% endif %}
     {% endif %}
     <details class="wiring-feed" {% if values.waypoints or values.source_x %}open{% endif %}>
       <summary>Tratta di ingresso</summary>
@@ -93,7 +109,8 @@
   "columns": columns, "rows": rows, "kind": kind, "paths": paths,
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
   "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors,
-  "cabinetPixels": cabinet_pixels, "ethernetCapacity": ethernet_capacity
+  "cabinetPixels": cabinet_pixels, "ethernetCapacity": ethernet_capacity,
+  "cabinetWatts": cabinet_watts, "cabinetsPerLine": cabinets_per_line
 }|tojson }}</script>
 <script src="{{ url_for('static', path='wiring_editor.js').path }}?v={{ asset_versions.get('wiring_editor.js', '') }}" type="module"></script>
 {% endblock %}
