@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Editor cablaggio · LED Wall Calculator{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Torna a Rete e alimentazione</a></p>
+<div class="action-row">
+  <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Torna a Rete e alimentazione</a>
+  {% if can_export_pdf %}
+  <a class="button-link" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto (PDF)</a>
+  {% endif %}
+</div>
 <h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
 <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
 <nav class="project-nav editor-nav" aria-label="Circuiti">

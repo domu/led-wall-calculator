@@ -6,11 +6,11 @@
 <template><strong>{{ group.id }}</strong><p>{{ group.panels|join(' → ') }}</p></template>
 {% endmacro %}
 {% block content %}
-{% if not draft %}
+{% if not draft or can_export_pdf %}
 <div class="action-row">
-  <a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>
-  {% if can_export_pdf and stored and (summary.network or summary.power or diagram.free|default([])) %}
-  <a href="wiring/pdf">Scarica PDF salvato</a>
+  {% if not draft %}<a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>{% endif %}
+  {% if can_export_pdf %}
+  <a class="button-link" id="print-wiring-pdf" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto (PDF)</a>
   {% endif %}
 </div>
 {% endif %}

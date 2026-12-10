@@ -51,7 +51,7 @@ class FastAPITests(unittest.TestCase):
         self.assertIn("Controlla i valori numerici", invalid.text)
         self.assertNotIn("calculated-at", invalid.text)
         page = self.client.get("/")
-        self.assertIn("<small>davide.pedrettibiagioni@gmail.com</small>", page.text)
+        self.assertRegex(page.text, r"<small(?: [^>]*)?>davide\.pedrettibiagioni@gmail\.com</small>")
         self.assertNotIn("mailto:", page.text)
         self.assertNotIn('href="tel:', page.text)
 

@@ -29,11 +29,14 @@ export function paintGrid(ctx, columns, rows) {
   ctx.stroke();
 }
 
-export function paintPath(ctx, points, color, dashed = false, offset = 0) {
-  if (!points.length) return;
-  const screen = points.map((point) => [
+function screenPoints(points) {
+  return points.map((point) => [
     frame.left + point.x * frame.width, frame.top + point.y * frame.height,
   ]);
+}
+
+export function paintPath(ctx, points, color, dashed = false, offset = 0) {
+  const screen = screenPoints(points);
   const shifted = screen.map(([x, y], index) => {
     const [beforeX, beforeY] = screen[Math.max(0, index - 1)];
     const [afterX, afterY] = screen[Math.min(screen.length - 1, index + 1)];
@@ -42,16 +45,21 @@ export function paintPath(ctx, points, color, dashed = false, offset = 0) {
     const length = Math.hypot(dx, dy) || 1;
     return [x - offset * dy / length, y + offset * dx / length];
   });
+  paintScreenPath(ctx, shifted, color, dashed);
+}
+
+function paintScreenPath(ctx, points, color, dashed) {
+  if (!points.length) return;
   ctx.beginPath();
   ctx.setLineDash(dashed ? [8, 4] : []);
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 3;
-  shifted.forEach(([x, y], index) => {
+  points.forEach(([x, y], index) => {
     if (index) ctx.lineTo(x, y);
     else ctx.moveTo(x, y);
   });
   ctx.stroke();
-  const [x, y] = shifted[0];
+  const [x, y] = points[0];
   ctx.beginPath();
   ctx.arc(x, y, 4, 0, Math.PI * 2);
   ctx.fill();
@@ -73,4 +81,55 @@ export function paintPoint(ctx, point, color, label) {
 export function paintNetworkPath(ctx, path) {
   const backup = path.role === "B";
   paintPath(ctx, path.points, path.color, backup, backup ? 5 : 0);
+}
+
+// Group collinear spans by direction and distance from the origin. Offsetting
+// each span separately also handles paths that share only part of a run.
+export function paintWiringPaths(ctx, paths) {
+  const groups = new Map();
+  const drawings = paths.map((path) => {
+    const points = screenPoints(path.points);
+    const spans = [];
+    for (let index = 1; index < points.length; index++) {
+      const start = points[index - 1];
+      const end = points[index];
+      const dx = end[0] - start[0];
+      const dy = end[1] - start[1];
+      const length = Math.hypot(dx, dy);
+      if (length < 0.00001) continue;
+      const direction = (Math.abs(dx) > 0.00001 ? dx : dy) > 0 ? 1 : -1;
+      const ux = direction * dx / length;
+      const uy = direction * dy / length;
+      const normal = [-uy, ux];
+      const distance = start[0] * normal[0] + start[1] * normal[1];
+      const extent = [start, end].map(([x, y]) => x * ux + y * uy);
+      const span = {start, end, normal, low: Math.min(...extent), high: Math.max(...extent), offset: 0};
+      const key = [ux, uy, distance].map((value) => Math.round(value * 100000)).join(",");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(span);
+      spans.push(span);
+    }
+    return {path, points, spans};
+  });
+
+  for (const group of groups.values()) {
+    const laneEnds = [];
+    group.sort((a, b) => a.low - b.low);
+    for (const span of group) {
+      let lane = laneEnds.findIndex((end) => end <= span.low + 0.00001);
+      if (lane === -1) lane = laneEnds.length;
+      laneEnds[lane] = span.high;
+      const side = lane % 2 ? 1 : -1;
+      span.offset = side * Math.ceil(lane / 2) * 6;
+    }
+  }
+
+  for (const {path, points, spans} of drawings) {
+    const shifted = spans.length
+      ? spans.flatMap(({start, end, normal, offset}) => [start, end].map(([x, y]) => [
+        x + normal[0] * offset, y + normal[1] * offset,
+      ]))
+      : points.slice(0, 1);
+    paintScreenPath(ctx, shifted, path.color, path.dashed);
+  }
 }

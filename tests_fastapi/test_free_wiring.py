@@ -21,6 +21,13 @@ class FreeWiringTests(unittest.TestCase):
             draft = response.url.path
             self.assertIn("Disegno libero rete", response.text)
             self.assertIn("Disegno libero alimentazione", response.text)
+            self.assertIn("Stampa progetto (PDF)", response.text)
+            pdf = client.get(draft + "/pdf", auth=auth)
+            self.assertEqual(pdf.status_code, 200)
+            self.assertIn(b"Bozza non salvata", pdf.content)
+            self.assertEqual(pdf.content.count(b"/Type /Page\n"), 3)
+            self.assertIn(b"Nessun circuito salvato", pdf.content)
+            self.assertEqual(client.get(draft + "/pdf").status_code, 401)
             point_ids = ("Punto-libero-1", "Punto-libero-2")
             drawing = {
                 "points": [{"id": point_ids[0], "x": -0.05, "y": 0.1},
@@ -58,10 +65,14 @@ class FreeWiringTests(unittest.TestCase):
             self.assertEqual(client.post(draft + "/free?kind=power", auth=auth, data={
                 "token": token, "revision": 4, "drawing": json.dumps(bad),
             }).status_code, 422)
+            pdf = client.get(draft + "/pdf", auth=auth)
+            self.assertEqual(pdf.status_code, 200)
+            self.assertEqual(pdf.content.count(b"/Type /Page\n"), 3)
+            self.assertIn(b"Collegamenti liberi: 1", pdf.content)
             saved = client.post(draft, auth=auth, data={
                 "token": token, "revision": 4, "action": "save_project", "name": "Disegno libero prova",
             })
-            self.assertIn("Scarica PDF salvato", saved.text)
+            self.assertIn("Stampa progetto (PDF)", saved.text)
             pdf = client.get(saved.url.path + "/pdf", auth=auth)
             self.assertEqual(pdf.status_code, 200)
             self.assertTrue(pdf.content.startswith(b"%PDF-"))

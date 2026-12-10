@@ -394,13 +394,18 @@ def _build_pdf(
 
 
 def build_project_pdf(
-    data: dict[str, Any],
+    data: dict[str, Any] | None,
     *,
     title: str,
     report_sections: dict[str, list[dict[str, Any]]] | None = None,
     logo_path: str | None = None,
     footer: str = _COPYRIGHT,
 ) -> bytes:
+    has_diagram = data is not None
+    if data is None:
+        if report_sections is None:
+            raise ValueError("Per un PDF senza schema servono i dati del report.")
+        data = dict.fromkeys(("wall_width_mm", "wall_height_mm", "panel_width_mm", "panel_height_mm"), 1)
     wall_width = data.get("wall_width_mm")
     wall_height = data.get("wall_height_mm")
     panel_width = data.get("panel_width_mm")
@@ -485,16 +490,17 @@ def build_project_pdf(
                               width=50, height=50, preserveAspectRatio=True, anchor="c", mask="auto")
         else:
             pdf.drawString(margin, page_height - margin, f"{title[:70]} - {page_title}")
-        pdf.setFillColor(colors.HexColor("#0B6B57"))
-        pdf.setStrokeColor(colors.HexColor("#123d35"))
-        pdf.rect(
-            origin_x,
-            origin_y,
-            scaled_wall_width,
-            scaled_wall_height,
-            fill=1,
-            stroke=1,
-        )
+        if has_diagram:
+            pdf.setFillColor(colors.HexColor("#0B6B57"))
+            pdf.setStrokeColor(colors.HexColor("#123d35"))
+            pdf.rect(
+                origin_x,
+                origin_y,
+                scaled_wall_width,
+                scaled_wall_height,
+                fill=1,
+                stroke=1,
+            )
         pdf.setStrokeColor(colors.white)
         pdf.setLineWidth(panel_line_width)
         for column in range(1, round(wall_width / panel_width)):

@@ -15,8 +15,26 @@ def section(title, *lines):
 
 
 def build_wiring_report(record, geometry, plan):
-    nx, ny, width, height, px, py, watts = geometry
     config = record["configuration"]
+    title = "Bozza non salvata" if record.get("is_draft") else record["name"]
+    if geometry is None:
+        return build_project_pdf(
+            None, title=title, logo_path=str(LOGO_PATH), footer=FOOTER,
+            report_sections={
+                "Pannello e matrice": [section(
+                    "Dati disponibili",
+                    f"Dimensioni richieste: {config['width']:g} × {config['height']:g} m",
+                    f"Cabinet: {config['cw']:g} × {config['ch']:g} mm",
+                    f"Pitch: {config['pitch']:g} mm",
+                    f"Ambiente: {config['environment']}",
+                    f"Potenza max: {config['power']:g} W" if config["power"] else "Potenza max: non impostata",
+                )],
+                "Schema di rete e porte": [section("Rete dati", "Schema non disponibile.")],
+                "Schema di potenza": [section("Alimentazione", "Schema non disponibile.")],
+            },
+        )
+
+    nx, ny, width, height, px, py, watts = geometry
     model = plan["matrix_model"]
     controller = CONTROLLERS.get(model)
     controller_info = [
@@ -96,6 +114,6 @@ def build_wiring_report(record, geometry, plan):
         cabinet: group["id"] for group in summary["power"] for cabinet in group["panels"]
     }
     return build_project_pdf(
-        data, title=record["name"], logo_path=str(LOGO_PATH), footer=FOOTER,
+        data, title=title, logo_path=str(LOGO_PATH), footer=FOOTER,
         report_sections={"Pannello e matrice": panel, "Schema di rete e porte": network, "Schema di potenza": power},
     )

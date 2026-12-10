@@ -19,7 +19,7 @@ SESSION_COOKIE = "led_wall_session"
 SESSION_SECONDS = 12 * 60 * 60
 PRIVATE_PATH = re.compile(
     rf"/(?:profile|users|panels(?:/export)?|projects(?:/new|/prepare|/\d+(?:/delete|/wiring(?:/edit|/free|/pdf)?)?"
-    rf"|/{DRAFT_ID}/wiring(?:/edit|/free)?)?)"
+    rf"|/{DRAFT_ID}/wiring(?:/edit|/free|/pdf)?)?)"
 )
 PRIVATE = {"Cache-Control": "no-store"}
 

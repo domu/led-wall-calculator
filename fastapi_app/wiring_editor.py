@@ -242,15 +242,14 @@ def editor_router(workspaces, authorize, templates, require_pdf):
         return RedirectResponse(f"/projects/{project_id}/wiring#{tab}", status_code=303)
 
     @router.get("/{project_id}/wiring/pdf")
-    def pdf(request: Request, project_id: int, _: Annotated[str, Depends(require_pdf)]):
-        record = workspaces.get(str(project_id), request.state.user["id"])
+    def pdf(request: Request, project_id: str, _: Annotated[str, Depends(require_pdf)]):
+        record = workspaces.get(project_id, request.state.user["id"])
         try:
             geometry, plan, _ = load_editor(record)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        if not (plan["network_segments"] or plan["power_segments"] or plan["routes"]):
-            raise HTTPException(404, "Salva uno schema aggiornato prima di esportarlo.")
-        content = build_wiring_report(record, geometry, plan)
+        except ValueError:
+            content = build_wiring_report(record, None, None)
+        else:
+            content = build_wiring_report(record, geometry, plan)
         return Response(content, media_type="application/pdf", headers={
             **private, "Content-Disposition": f'attachment; filename="cablaggio-progetto-{project_id}.pdf"',
         })
