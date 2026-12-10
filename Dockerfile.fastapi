@@ -1,0 +1,22 @@
+FROM python:3.11-slim AS app
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY fastapi_app/requirements.txt requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt && pip check \
+    && useradd --create-home --uid 10001 ledwall \
+    && install -d -o ledwall -g ledwall /app/data
+COPY advanced_sizing.py led_products.py panel_archive.py wiring_plan.py novastar_catalog.py panel_archive.json ./
+COPY fastapi_app/ fastapi_app/
+USER ledwall
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s \
+    CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+CMD ["uvicorn", "fastapi_app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM app AS test
+USER root
+RUN pip install --no-cache-dir 'httpx>=0.28,<1' && pip check
+USER ledwall
+COPY tests_fastapi/ tests_fastapi/
+CMD ["python", "-m", "unittest", "discover", "-s", "tests_fastapi", "-v"]

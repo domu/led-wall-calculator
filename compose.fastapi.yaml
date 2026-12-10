@@ -1,0 +1,17 @@
+services:
+  led-wall:
+    build:
+      context: .
+      dockerfile: Dockerfile.fastapi
+      target: app
+    image: led-wall-calculator:fastapi-preview
+    ports:
+      - "127.0.0.1:${LED_WALL_PORT:-8000}:8000"
+    environment:
+      LED_WALL_ARCHIVE_USER: ${LED_WALL_ARCHIVE_USER:-admin}
+    volumes:
+      - led-wall-fastapi-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  led-wall-fastapi-data:

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Archivio pannelli · LED Wall Calculator{% endblock %}
+{% block content %}
+<h1>Archivio pannelli</h1>
+<div class="layout archive-layout">
+  <section class="card">
+    <div class="section-header"><h2>Profili salvati</h2><a href="/panels/export">Esporta JSON</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Produttore</th><th>Progetto</th><th>Cabinet (mm)</th><th></th></tr></thead>
+        <tbody>{% for id, item in profiles %}
+          <tr><td>{{ item.name }}</td><td>{{ item.manufacturer }}</td><td>{{ item.project }}</td>
+              <td>{{ item.width_mm }} × {{ item.height_mm }}</td>
+              <td><a href="/panels?edit={{ id }}" aria-label="Modifica {{ item.name }}">Modifica</a></td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    {% if not profiles %}<p>Nessun profilo salvato.</p>{% endif %}
+  </section>
+  <form method="post" action="/panels" class="card">
+    <h2>{{ 'Modifica profilo' if panel_id is not none else 'Nuovo profilo' }}</h2>
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if panel_id is not none %}<input type="hidden" name="panel_id" value="{{ panel_id }}">{% endif %}
+    <div class="fields">
+      {% for key, (label, convert) in fields.items() %}
+      <label>{{ label }}
+        <input required name="{{ key }}" value="{{ profile.get(key, '') }}"
+               {% if convert.__name__ == 'int' %}type="number" step="1" min="1"
+               {% elif convert.__name__ == 'float' %}type="number" step="any" min="0"
+               {% else %}type="text"{% endif %}>
+      </label>
+      {% endfor %}
+    </div>
+    <button>Salva profilo</button>
+    {% if panel_id is not none %}<a class="cancel" href="/panels">Annulla</a>{% endif %}
+  </form>
+</div>
+{% endblock %}

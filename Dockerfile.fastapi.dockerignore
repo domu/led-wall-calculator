@@ -1,0 +1,13 @@
+**
+!Dockerfile.fastapi
+!fastapi_app/
+!fastapi_app/**
+!tests_fastapi/
+!tests_fastapi/**
+!advanced_sizing.py
+!led_products.py
+!panel_archive.py
+!wiring_plan.py
+!panel_archive.json
+**/__pycache__
+!novastar_catalog.py

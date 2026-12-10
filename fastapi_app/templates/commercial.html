@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% macro number(key, label, min, step, max=none) %}
+<label>{{ label }}
+  <input type="number" name="{{ key }}" value="{{ values.get(key) if values.get(key) is not none else '' }}"
+         min="{{ min }}" step="{{ step }}" {% if max is not none %}max="{{ max }}"{% endif %}
+         {% if key not in ('px','py') %}required{% endif %}>
+</label>
+{% endmacro %}
+{% block content %}
+<h1>Area commerciale</h1>
+<div class="layout">
+  <form method="post" class="card" id="wall-form">
+    <h2>Prodotto LED</h2>
+    <label>Modello
+      <select name="preset" id="preset">
+        <option value="">Manuale</option>
+        {% for code in products %}
+        <option value="{{ code }}" {% if values.preset == code %}selected{% endif %}>{{ code }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="fields">
+      <label>Ambiente<select name="environment">
+        {% for option in ('Indoor','Outdoor') %}<option {% if values.environment == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select></label>
+      <label>Manutenzione<select name="maintenance">
+        {% for option in maintenance_options %}<option {% if values.maintenance == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select></label>
+    </div>
+    <h2>Dimensioni</h2>
+    <div class="fields">
+      {{ number('width', 'Larghezza desiderata (m)', 0.1, 'any', 10000) }}
+      {{ number('height', 'Altezza desiderata (m)', 0.1, 'any', 10000) }}
+      {{ number('cw', 'Larghezza cabinet (mm)', 1, 1, 100000) }}
+      {{ number('ch', 'Altezza cabinet (mm)', 1, 1, 100000) }}
+      {{ number('pitch', 'Pitch nominale (mm)', 0.1, 'any', 100) }}
+      <label>Dimensionamento<select name="mode">
+        {% for key, label in [('nearest','Più vicino'),('within','Entro le dimensioni'),('cover','Copri le dimensioni')] %}
+        <option value="{{ key }}" {% if values.mode == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+    </div>
+    <label class="inline"><input name="native" type="checkbox" {% if values.px is defined and values.px is not none %}checked{% endif %}> Conosco la risoluzione nativa del cabinet</label>
+    <div class="fields" id="native-fields">
+      {{ number('px', 'Pixel orizzontali cabinet', 1, 1, 1000000) }}
+      {{ number('py', 'Pixel verticali cabinet', 1, 1, 1000000) }}
+    </div>
+    <details {% if values.power|float > 0 %}open{% endif %}>
+      <summary>Potenza e consumi</summary>
+      <div class="fields">
+        {{ number('power', 'Potenza massima cabinet (W)', 0, 'any', 1000000) }}
+        {{ number('fraction', 'Assorbimento medio (%)', 0, 'any', 100) }}
+        {{ number('hours', 'Ore giornaliere', 0, 'any', 24) }}
+        {{ number('tariff', 'Tariffa (€/kWh)', 0, 'any', 10000) }}
+      </div>
+    </details>
+    <button>Calcola</button>
+  </form>
+  <section class="card" aria-labelledby="results">
+    <h2 id="results">Riepilogo</h2>
+    {% if result %}
+      <dl class="metrics">
+        <div><dt>Cabinet</dt><dd>{{ result.nx }} × {{ result.ny }}</dd></div>
+        <div><dt>Dimensioni effettive</dt><dd>{{ '%.3f'|format(result.width) }} × {{ '%.3f'|format(result.height) }} m</dd></div>
+        <div><dt>Risoluzione</dt><dd>{{ result.resolution_x }} × {{ result.resolution_y }} px</dd></div>
+        <div><dt>Distanza minima</dt><dd>{{ '%.2f'|format(result.minimum_distance) }} m</dd></div>
+      </dl>
+      {% if result.estimated %}<p class="muted">Risoluzione stimata. Verifica i pixel nativi del produttore.</p>{% endif %}
+      {% if result.product %}<p>Prodotto corrispondente <strong>{{ result.product }}</strong></p>{% endif %}
+      {% if values.power|float > 0 %}<p>Stima annua (365 giorni) <strong>{{ '%.0f'|format(result.kwh) }} kWh · € {{ '%.2f'|format(result.cost) }}</strong></p>{% endif %}
+      <h3>Confronto con monitor standard</h3>
+      <p>Diagonale equivalente <strong>{{ '%.1f'|format(result.diagonal) }}″</strong></p>
+      <canvas id="comparison" width="640" height="320" aria-label="Confronto in scala del LED wall con i monitor elencati nella tabella"></canvas>
+      <script id="wall-data" type="application/json">{{ result|tojson }}</script>
+      <table>
+        <thead><tr><th>Monitor</th><th>Dimensioni (m)</th><th>Rapporto area LED / monitor</th></tr></thead>
+        <tbody>{% for monitor in result.monitors %}
+          <tr><td>{{ monitor.inches }}″</td><td>{{ '%.3f'|format(monitor.width) }} × {{ '%.3f'|format(monitor.height) }}</td><td>{{ '%.2f'|format(monitor.ratio) }}×</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    {% else %}
+      <p class="muted">Modifica i dati e calcola le dimensioni del LED wall.</p>
+    {% endif %}
+  </section>
+</div>
+<script id="product-data" type="application/json">{{ products|tojson }}</script>
+<script src="{{ url_for('static', path='calculator.js') }}" defer></script>
+{% endblock %}
