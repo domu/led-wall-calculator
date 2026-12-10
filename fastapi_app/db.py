@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Column, DateTime, Integer, MetaData, String, Table, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Integer, MetaData, String, Table, Text, UniqueConstraint
 
 
 metadata = MetaData()
@@ -25,4 +25,17 @@ projects = Table(
     Column("revision", Integer, nullable=False),
     Column("updated_at", DateTime, nullable=False),
     Column("deleted_at", DateTime, nullable=True),
+)
+
+users = Table(
+    "users", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("username", String(254), nullable=False, unique=True),
+    Column("password_hash", String(161), nullable=False),
+    Column("role", String(16), nullable=False),
+    Column("can_pdf", Boolean, nullable=False),
+    Column("active", Boolean, nullable=False),
+    Column("auth_version", Integer, nullable=False),
+    Column("csrf_secret", String(64), nullable=False),
+    CheckConstraint("role IN ('admin', 'technician', 'commercial')", name="ck_user_role"),
 )

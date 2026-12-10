@@ -139,3 +139,9 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .profile-details dt { margin-top: .75rem; }
 .profile-details dt:first-child { margin-top: 0; }
 @media (max-width: 520px) { .top .logout-form button { min-height: 44px; } }
+.profile-password { margin-top: 1rem; }
+.users-layout form > label + label { margin-top: .65rem; }
+.user-row { border-top: 1px solid var(--line); padding: .65rem 0; }
+.user-row h3 { margin: 0 0 .45rem; }
+.account-options { margin-top: .45rem; }
+.account-options .inline { margin: 0; }

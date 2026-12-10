@@ -5,10 +5,22 @@
   <h1>Profilo utente</h1>
   <div class="card">
     <dl class="profile-details">
-      <dt>Nome utente</dt><dd>{{ account_name }}</dd>
-      <dt>Tipo di account</dt><dd>Account locale LED Wall</dd>
+      <dt>Nome utente</dt><dd>{{ account.username }}</dd>
+      <dt>Ruolo</dt><dd>{{ roles[account.role] }}</dd>
+      <dt>Download PDF tecnici</dt><dd>{{ 'Abilitato' if account.can_pdf else 'Disabilitato' }}</dd>
     </dl>
-    <a class="button-link" href="/projects">Vai ai progetti</a>
+    <div class="action-row">
+      <a class="button-link" href="/projects">Vai ai progetti</a>
+      {% if is_admin %}<a class="button-link" href="/users">Gestione utenti</a>{% endif %}
+    </div>
   </div>
+  <form class="card profile-password" method="post" action="/profile/password">
+    <h2>Cambia password</h2>
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>Password attuale<input type="password" name="current_password" required autocomplete="current-password"></label>
+    <label>Nuova password<input type="password" name="new_password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
+    <label>Conferma nuova password<input type="password" name="confirm_password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
+    <button>Cambia password</button>
+  </form>
 </section>
 {% endblock %}

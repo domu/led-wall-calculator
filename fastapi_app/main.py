@@ -15,12 +15,14 @@ from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from led_products import MAINTENANCE, PRODUCTS
+from .accounts import Accounts
 from .archive import Archive
 from .auth import configure_access
 from .calculator import WallInput, calculate, wall_form_values
 from .project_wiring import draft_router, wiring_router
 from .projects import ProjectStore, project_router
 from .wiring_editor import editor_router
+from .user_routes import users_router
 
 
 APP_DIR = Path(__file__).parent
@@ -47,9 +49,12 @@ def create_app(archive=None, username=None, password=None):
         secret_file = os.getenv("LED_WALL_ARCHIVE_PASSWORD_FILE")
         password = Path(secret_file).read_text().rstrip("\r\n") if secret_file else ""
 
+    accounts = Accounts(archive.engine)
+
     @asynccontextmanager
     async def lifespan(app):
-        archive.initialize()
+        await run_in_threadpool(archive.initialize)
+        await run_in_threadpool(accounts.seed, username, password)
         yield
 
     app = FastAPI(title="LED Wall Calculator", lifespan=lifespan)
@@ -60,7 +65,7 @@ def create_app(archive=None, username=None, password=None):
         for name in ("style.css", "calculator.js")
     }
     templates.env.globals["asset_versions"] = asset_versions
-    authorize = configure_access(app, templates, username, password)
+    authorize, require_admin, require_pdf = configure_access(app, templates, accounts)
 
     def commercial(request, values, result=None, error=None, status=200, project=None):
         partial = request.headers.get("X-LED-Partial") == "summary"
@@ -116,7 +121,7 @@ def create_app(archive=None, username=None, password=None):
         return archive_page(request, token, profile, edit)
 
     @app.get("/panels/export")
-    def export_panels(_: Annotated[str, Depends(authorize)]):
+    def export_panels(_: Annotated[str, Depends(require_admin)]):
         return JSONResponse([profile for _, profile in archive.profiles()], headers={
             "Content-Disposition": 'attachment; filename="panel_archive.json"',
             "Cache-Control": "no-store",
@@ -149,5 +154,6 @@ def create_app(archive=None, username=None, password=None):
     app.include_router(draft_router(projects, authorize, templates, commercial))
     app.include_router(project_router(projects, authorize, templates, commercial))
     app.include_router(wiring_router(projects, authorize, templates))
-    app.include_router(editor_router(projects, authorize, templates))
+    app.include_router(editor_router(projects, authorize, templates, require_pdf))
+    app.include_router(users_router(accounts, require_admin, templates))
     return app

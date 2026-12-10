@@ -73,6 +73,7 @@ class ProjectTests(unittest.TestCase):
             self.assertIn("width%3D3.2", login.headers["location"])
             draft = client.get(draft_url, auth=self.auth)
             self.assertIn("Bozza non salvata", draft.text)
+            self.assertIn("Progetto LED wall", draft.text)
             self.assertIn("Schema LED wall", draft.text)
             self.assertIn("1400 × 1000 px", draft.text)
             self.assertIn("Utente <strong>admin</strong>", draft.text)

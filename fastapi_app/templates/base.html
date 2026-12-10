@@ -14,6 +14,7 @@
     <a href="/panels">Archivio pannelli</a>
     {% if active_user %}
     <a class="user-indicator" href="/profile"{% if request.url.path == "/profile" %} aria-current="page"{% endif %}>Profilo · Utente <strong>{{ active_user }}</strong></a>
+    {% if is_admin %}<a href="/users">Gestione utenti</a>{% endif %}
     {% if logout_token %}
     <form method="post" action="/logout" class="logout-form">
       <input type="hidden" name="token" value="{{ logout_token }}">

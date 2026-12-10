@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Gestione utenti · LED Wall Calculator{% endblock %}
+{% block content %}
+<h1>Gestione utenti</h1>
+<div class="layout users-layout">
+  <form method="post" class="card">
+    <h2>Nuovo account</h2>
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>Nome utente o email<input name="username" maxlength="254" autocapitalize="none" required></label>
+    <label>Password iniziale<input name="password" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
+    <label>Ruolo
+      <select name="role">
+        {% for role, name in roles.items() %}<option value="{{ role }}"{% if role == 'technician' %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="inline"><input name="can_pdf" type="checkbox"> Può scaricare i PDF tecnici</label>
+    <button>Crea account</button>
+  </form>
+  <section class="card">
+    <h2>Account</h2>
+    <p class="muted">Tutti i ruoli accedono all’area progetto. L’amministratore gestisce gli account e scarica l’archivio pannelli in JSON. Il download dei PDF si abilita per account.</p>
+    {% for member in accounts %}
+    <form method="post" action="/users/{{ member.id }}" class="user-row">
+      <input type="hidden" name="token" value="{{ token }}">
+      <h3>{{ member.username }}</h3>
+      <label>Ruolo
+        <select name="role">
+          {% for role, name in roles.items() %}<option value="{{ role }}"{% if member.role == role %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="action-row account-options">
+        <label class="inline"><input name="active" type="checkbox"{% if member.active %} checked{% endif %}> Attivo</label>
+        <label class="inline"><input name="can_pdf" type="checkbox"{% if member.can_pdf %} checked{% endif %}> Download PDF</label>
+        <button class="secondary-button">Salva permessi</button>
+      </div>
+    </form>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

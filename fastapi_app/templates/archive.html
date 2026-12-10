@@ -4,7 +4,7 @@
 <h1>Archivio pannelli</h1>
 <div class="action-row above-list">
   <a class="button-link primary" href="#profile-form">{{ 'Vai alla modifica' if panel_id is not none else 'Nuovo profilo' }}</a>
-  <a class="button-link" href="/panels/export">Esporta JSON</a>
+  {% if is_admin %}<a class="button-link" href="/panels/export">Esporta JSON</a>{% endif %}
 </div>
 <div class="archive-stack">
   <section class="card">

@@ -3,6 +3,7 @@
 {% block content %}
 <section class="login-panel">
   <h1>Accedi all’area riservata</h1>
+  {% if password_changed %}<p role="status" class="notice">Password aggiornata. Accedi con la nuova password.</p>{% endif %}
   <form method="post" action="/login" class="card">
     <input type="hidden" name="next" value="{{ next_url }}">
     <label>Nome utente

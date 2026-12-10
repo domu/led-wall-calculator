@@ -154,7 +154,7 @@ def edit_segment(plan, layout, kind, segment_id, fields, *, remove=False):
     return validate_wiring_plan(plan)
 
 
-def editor_router(store, authorize, templates):
+def editor_router(store, authorize, templates, require_pdf):
     router = APIRouter(prefix="/projects")
     private = {"Cache-Control": "no-store"}
 
@@ -233,7 +233,7 @@ def editor_router(store, authorize, templates):
         return RedirectResponse(f"/projects/{project_id}/wiring", status_code=303)
 
     @router.get("/{project_id}/wiring/pdf")
-    def pdf(project_id: int, _: Annotated[str, Depends(authorize)]):
+    def pdf(project_id: int, _: Annotated[str, Depends(require_pdf)]):
         record = find_project(store, project_id)
         try:
             geometry, plan, _ = load_editor(record)
