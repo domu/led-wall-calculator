@@ -62,6 +62,7 @@ def build_wiring_report(record, geometry, plan):
     network = [
         section("Rete dati", f"Matrice: {model or 'non selezionata'}",
                 f"Segmenti: {len(summary['network'])}",
+                f"Collegamenti liberi: {sum(route['kind'] == 'network' for route in plan['routes'] if not route['id'].startswith('tratta-'))}",
                 f"Copertura: {summary['network_covered']} / {nx * ny} cabinet",
                 "Blu continuo: Main · blu tratteggiato: Backup"),
         section("Porte matrice · M principale / B backup", *(port_rows or ["Nessuna matrice selezionata"])),
@@ -79,6 +80,7 @@ def build_wiring_report(record, geometry, plan):
     power = [
         section("Alimentazione",
                 f"Circuiti: {len(circuit_rows)}",
+                f"Collegamenti liberi: {sum(route['kind'] == 'power' for route in plan['routes'] if not route['id'].startswith('tratta-'))}",
                 f"Copertura: {summary['power_covered']} / {nx * ny} cabinet",
                 f"Carico assegnato: {assigned_watts:,.0f} W" if watts else "Potenza per cabinet non impostata",
                 f"Potenza max del wall: {summary['total_watts']:,.0f} W" if watts else "Potenza max del wall: non disponibile",

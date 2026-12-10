@@ -62,7 +62,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
   .metrics div { overflow-wrap: anywhere; }
 }
 .project-nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
-.wiring-layout form label + label { margin-top: .75rem; }
+.wiring-layout form > label + label { margin-top: .75rem; }
 .wiring-power { margin-top: 1.2rem; }
 .wiring-layout td details { min-width: 5rem; max-width: 28rem; margin-top: 0; }
 .wiring-layout td summary { margin-bottom: 0; }
@@ -151,3 +151,14 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .wiring-draft-save { margin-top: 1rem; }
 .wiring-control-form { max-width: 44rem; }
 .wiring-control-form label + label { margin-top: .75rem; }
+
+.wiring-port-fields { margin-top: .75rem; align-items: stretch; }
+.wiring-port-fields label { grid-template-rows: 1fr auto; min-width: 0; }
+.wiring-port-fields select { min-height: 44px; }
+.free-form fieldset { border: 1px solid var(--line); border-radius: .5rem; padding: .8rem; margin: 0 0 .75rem; min-width: 0; }
+.free-form legend { font-weight: 750; padding: 0 .35rem; }
+.free-form .fields, .free-form .action-row { margin-top: .55rem; }
+.free-form fieldset > label + label { margin-top: .55rem; }
+.free-form [aria-pressed="true"] { background: #d3eee3; outline: 2px solid #076451; }
+.free-form button:disabled { opacity: .5; cursor: default; }
+.free-form #free-error[hidden] { display: none; }

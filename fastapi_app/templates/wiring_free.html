@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Disegno libero · LED Wall Calculator{% endblock %}
+{% block content %}
+<p><a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Torna al cablaggio</a></p>
+<h1>Disegno libero {{ 'rete' if kind == 'network' else 'alimentazione' }}</h1>
+<p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+<div class="layout free-layout">
+  <section class="card free-map">
+    <h2>Mappa LED wall</h2>
+    <canvas id="free-map" width="640" height="360" aria-label="Mappa per posizionare punti e tappe del cablaggio"></canvas>
+    <p class="muted">Tocca la mappa per posizionare un punto o una tappa. Le coordinate partono dall’angolo in alto a sinistra.</p>
+    <p id="free-status" role="status" class="muted"></p>
+  </section>
+  <form method="post" class="card free-form" id="free-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="revision" value="{{ project.revision }}">
+    <input type="hidden" name="drawing">
+    <fieldset>
+      <legend>Punti di collegamento</legend>
+      <label>Punto
+        <select id="free-point"></select>
+      </label>
+      <div class="fields">
+        <label>Posizione X (%)<input type="number" id="free-x" step="any" min="-10" max="110"></label>
+        <label>Posizione Y (%)<input type="number" id="free-y" step="any" min="-10" max="110"></label>
+      </div>
+      <div class="action-row">
+        <button type="button" class="secondary-button" id="free-place" aria-pressed="false">Posiziona sulla mappa</button>
+        <button type="button" id="free-apply-point">Applica punto</button>
+        <button type="button" class="danger-button" id="free-remove-point" disabled>Rimuovi punto</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Collegamenti</legend>
+      <label>Collegamento
+        <select id="free-route"></select>
+      </label>
+      <div class="fields">
+        <label>Punto iniziale<select id="free-start"></select></label>
+        <label>Punto finale<select id="free-end"></select></label>
+      </div>
+      {% if kind == 'network' and data.segments %}
+      <label>Segmento associato
+        <select id="free-segment">
+          <option value="">Collegamento indipendente</option>
+          {% for segment in data.segments %}<option value="{{ segment }}">{{ segment }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label>Tappe intermedie
+        <textarea id="free-waypoints" rows="3" placeholder="10; 20"></textarea>
+      </label>
+      <p class="muted">Una coppia X; Y per riga. Lascia vuoto per un collegamento diretto.</p>
+      <div class="action-row">
+        <button type="button" class="secondary-button" id="free-waypoint" aria-pressed="false">Aggiungi tappe dalla mappa</button>
+        <button type="button" id="free-apply-route">Applica collegamento</button>
+        <button type="button" class="danger-button" id="free-remove-route" disabled>Rimuovi collegamento</button>
+      </div>
+    </fieldset>
+    <button id="free-save">{{ 'Applica alla bozza' if project.is_draft else 'Salva disegno libero' }}</button>
+    <p id="free-error" class="notice" role="alert" hidden></p>
+    <noscript><p>Attiva JavaScript per utilizzare il disegno libero.</p></noscript>
+  </form>
+</div>
+<script id="free-data" type="application/json">{{ data|tojson }}</script>
+<script type="module" src="{{ url_for('static', path='wiring_free.js').path }}?v={{ asset_versions['wiring_free.js'] }}"></script>
+{% endblock %}

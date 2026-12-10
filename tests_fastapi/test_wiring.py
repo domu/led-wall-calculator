@@ -77,7 +77,9 @@ class WiringTests(unittest.TestCase):
                                data={"token": token, "name": "Cablaggio manuale", "power": 200}).headers["location"]
             editor = path + "/wiring/edit"
             self.assertEqual(client.get(editor + "?kind=network").status_code, 401)
-            self.assertIn("Schema LED wall e mappa cabinet", client.get(editor + "?kind=network", auth=auth).text)
+            network_editor = client.get(editor + "?kind=network", auth=auth).text
+            self.assertIn("Schema LED wall e mappa cabinet", network_editor)
+            self.assertIn('class="fields wiring-port-fields"', network_editor)
             network = {
                 "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
                 "panels": "P1-3, P1-1 P1-2", "entry": "P1-1", "main": "ethernet:1", "backup": "optical:2",

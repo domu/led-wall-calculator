@@ -153,7 +153,12 @@ def diagram_data(geometry, plan):
         "points": [*feed("power", segment["id"], [sources[segment["source_point_id"]]]),
                    *(centers[panel] for panel in segment["panel_ids"])],
     } for segment in plan["power_segments"]]
-    return {**plan, "routes": [route for route in plan["routes"] if not route["id"].startswith("tratta-")],
+    free_routes = [route for route in plan["routes"] if not route["id"].startswith("tratta-")]
+    free_paths = [{
+        "kind": route["kind"], "points": [sources[route["start_point_id"]],
+                                          *route["waypoints"], sources[route["end_point_id"]]],
+    } for route in free_routes]
+    return {**plan, "routes": free_routes, "free_paths": free_paths,
             "wall_width_mm": nx * width, "wall_height_mm": ny * height,
             "panel_width_mm": width, "panel_height_mm": height, "panels": layout,
             "network_paths": network_paths, "power_paths": power_paths}
@@ -182,6 +187,7 @@ def wiring_router(workspaces, authorize, templates, commercial):
             diagram = {
                 "columns": geometry[0], "rows": geometry[1],
                 "network": data["network_paths"], "power": data["power_paths"],
+                "free": data["free_paths"],
             }
         return templates.TemplateResponse(request, "wiring.html", {
             "project": record, "token": token, "values": values, "summary": summary,

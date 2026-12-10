@@ -11,6 +11,10 @@ for (const path of data.power) {
   paintPath(ctx, path.points, "#ff9d89", true);
 }
 
+for (const path of data.free) {
+  paintPath(ctx, path.points, path.kind === "network" ? "#57cfff" : "#ff9d89", path.kind === "power");
+}
+
 const tabs = [...document.querySelectorAll(".wiring-tabs a")];
 const tabList = document.querySelector(".wiring-tabs");
 tabList.setAttribute("role", "tablist");

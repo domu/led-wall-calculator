@@ -47,3 +47,16 @@ export function paintPath(ctx, points, color, dashed = false) {
   ctx.arc(x, y, 4, 0, Math.PI * 2);
   ctx.fill();
 }
+
+export function paintPoint(ctx, point, color, label) {
+  const x = frame.left + point.x * frame.width;
+  const y = frame.top + point.y * frame.height;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fill();
+  if (label) {
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(label, x + 7, y - 6);
+  }
+}

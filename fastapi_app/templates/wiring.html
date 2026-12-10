@@ -4,7 +4,7 @@
 {% if not draft %}
 <div class="action-row">
   <a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>
-  {% if can_export_pdf and stored and (summary.network or summary.power) %}
+  {% if can_export_pdf and stored and (summary.network or summary.power or diagram.free) %}
   <a href="wiring/pdf">Scarica PDF salvato</a>
   {% endif %}
 </div>
@@ -26,8 +26,8 @@
           aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
   <p class="diagram-legend">
     <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
-    {% if diagram.network %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
-    {% if diagram.power %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
+    {% if diagram.network or diagram.free|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
+    {% if diagram.power or diagram.free|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
   </p>
   <script id="wall-diagram-data" type="application/json">{{ diagram|tojson }}</script>
   <script src="{{ url_for('static', path='wiring_overview.js').path }}?v={{ asset_versions['wiring_overview.js'] }}" type="module"></script>
@@ -95,7 +95,7 @@
 </section>
 <section class="card wiring-pane" id="rete">
   <h2>Rete dati</h2>
-  <div class="action-row"><a href="wiring/edit?kind=network">Modifica rete dati</a></div>
+  <div class="action-row"><a href="wiring/edit?kind=network">Modifica rete dati</a> <a href="wiring/free?kind=network">Disegno libero rete</a></div>
   {% if summary %}
   <p>{{ summary.network_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati · {{ capacity }} pixel per porta Ethernet</p>
   {% for warning in summary.warnings %}<p class="notice">{{ warning }}</p>{% endfor %}
@@ -118,7 +118,7 @@
 </section>
 <section class="card wiring-pane" id="potenza">
   <h2>Alimentazione</h2>
-  <div class="action-row"><a href="wiring/edit?kind=power">Modifica alimentazione</a></div>
+  <div class="action-row"><a href="wiring/edit?kind=power">Modifica alimentazione</a> <a href="wiring/free?kind=power">Disegno libero alimentazione</a></div>
   {% if summary %}
   <p>{{ summary.power_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati</p>
   {% if summary.total_watts is not none %}

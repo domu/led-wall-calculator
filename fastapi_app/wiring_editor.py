@@ -98,7 +98,12 @@ def edit_segment(plan, layout, kind, segment_id, fields, *, remove=False):
     if kind == "network":
         plan["port_assignments"] = [assignment for assignment in plan["port_assignments"]
                                     if assignment["segment_id"] != segment_id]
-        plan["routes"] = [route for route in plan["routes"] if route.get("segment_id") != segment_id]
+        if remove:
+            plan["routes"] = [
+                {**route, "segment_id": route["id"]}
+                if route["kind"] == "network" and route.get("segment_id") == segment_id else route
+                for route in plan["routes"]
+            ]
         plan["panel_segments"] = {panel: segment for panel, segment in plan["panel_segments"].items()
                                   if segment != segment_id}
     if remove:
@@ -241,7 +246,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             geometry, plan, _ = load_editor(record)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        if not (plan["network_segments"] or plan["power_segments"]):
+        if not (plan["network_segments"] or plan["power_segments"] or plan["routes"]):
             raise HTTPException(404, "Salva uno schema aggiornato prima di esportarlo.")
         content = build_wiring_report(record, geometry, plan)
         return Response(content, media_type="application/pdf", headers={
