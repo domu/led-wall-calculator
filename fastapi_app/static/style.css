@@ -177,4 +177,5 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
   gap: clamp(.3rem, 1.15vw, 1.2rem); align-items: baseline;
   padding: .8rem 1rem 1.4rem; overflow-x: auto; white-space: nowrap; color: #435d56;
 }
+.copyright-email { margin-inline-start: auto; }
 .copyright small { font-size: clamp(.63rem, 1.4vw, .82rem); }
