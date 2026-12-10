@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from wiring_plan import (
+    ETHERNET_PORT_PIXEL_CAPACITY,
     next_network_segment_id,
     next_power_segment_id,
     order_network_panels,
@@ -198,6 +199,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             "sources": [point for point in plan["points"] if point["kind"] == "power"],
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],
             "panels": data["panels"], "occupied": occupied, "paths": paths, "network_colors": network_colors(segment_index),
+            "cabinet_pixels": geometry[4] * geometry[5], "ethernet_capacity": ETHERNET_PORT_PIXEL_CAPACITY,
         }, status_code=status, headers=private)
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)

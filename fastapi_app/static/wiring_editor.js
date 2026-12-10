@@ -6,13 +6,33 @@ const cabinetButtons = [...document.querySelectorAll("[data-cabinet]")];
 const canvas = document.querySelector("#wiring-preview");
 const ctx = canvas.getContext("2d");
 
+const availableCabinets = new Set(cabinetButtons.filter((button) => !button.disabled)
+  .map((button) => button.dataset.cabinet));
+const integerFormat = new Intl.NumberFormat("it-IT");
+const percentFormat = new Intl.NumberFormat("it-IT", {style: "percent", maximumFractionDigits: 2});
+
+function showPortLoad(cabinetCount) {
+  const pixels = cabinetCount * data.cabinetPixels;
+  const usage = percentFormat.format(pixels / data.ethernetCapacity);
+  document.querySelector("#circuit-pixels").textContent = integerFormat.format(pixels) + " px";
+  document.querySelector("#ethernet-usage").textContent = usage;
+  document.querySelector("#ethernet-preview").hidden = Boolean(form.elements.main.value || form.elements.backup.value);
+  for (const name of ["main", "backup"]) {
+    const port = form.elements[name].value;
+    const load = document.querySelector("#" + name + "-load");
+    load.hidden = !port;
+    load.querySelector("dd").textContent = port.startsWith("ethernet:")
+      ? usage : "Capacità non disponibile";
+  }
+}
+
 function panelIds() {
   return form.elements.panels.value.toUpperCase().split(/[\s,]+/).filter(Boolean);
 }
 
 function updateSelection() {
-  const ids = panelIds();
-  const selected = new Set(ids);
+  const selected = new Set(panelIds().filter((id) => availableCabinets.has(id)));
+  if (data.kind === "network") showPortLoad(selected.size);
   for (const button of cabinetButtons) {
     button.setAttribute("aria-pressed", selected.has(button.dataset.cabinet));
   }
@@ -22,7 +42,7 @@ function updateSelection() {
     if (data.kind === "network") paintNetworkPath(ctx, path);
     else paintPath(ctx, path.points, "#a9c1c2");
   }
-  const points = ids.map((id) => {
+  const points = [...selected].map((id) => {
     const match = /^P(\d+)-(\d+)$/.exec(id);
     return match && {x: (Number(match[2]) - .5) / data.columns, y: (Number(match[1]) - .5) / data.rows};
   }).filter(Boolean);

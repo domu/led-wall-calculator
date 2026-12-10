@@ -6,7 +6,6 @@
 </div>
 <h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
 <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
-{% include "wiring_free.html" %}
 <nav class="project-nav editor-nav" aria-label="Circuiti">
   <a href="?kind={{ kind }}">Nuovo circuito</a>
   {% for segment in segments %}
@@ -31,6 +30,12 @@
         <label>Porta principale<select name="main" data-port><option value="">Non assegnata</option></select></label>
         <label>Porta di backup<select name="backup" data-port><option value="">Non assegnata</option></select></label>
       </div>
+      <dl class="metrics wiring-port-load" aria-label="Carico delle porte" aria-live="polite">
+        <div><dt>Pixel del circuito</dt><dd id="circuit-pixels">0 px</dd></div>
+        <div id="ethernet-preview"><dt>Utilizzo Ethernet previsto</dt><dd id="ethernet-usage">0%</dd></div>
+        <div id="main-load" hidden><dt>Utilizzo porta principale</dt><dd></dd></div>
+        <div id="backup-load" hidden><dt>Utilizzo porta di backup</dt><dd></dd></div>
+      </dl>
     {% else %}
       <label>Punto corrente
         <select name="source">
@@ -83,10 +88,12 @@
     </div>
   </section>
 </div>
+{% include "wiring_free.html" %}
 <script id="wiring-data" type="application/json">{{ {
   "columns": columns, "rows": rows, "kind": kind, "paths": paths,
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
-  "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors
+  "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors,
+  "cabinetPixels": cabinet_pixels, "ethernetCapacity": ethernet_capacity
 }|tojson }}</script>
 <script src="{{ url_for('static', path='wiring_editor.js').path }}?v={{ asset_versions.get('wiring_editor.js', '') }}" type="module"></script>
 {% endblock %}
