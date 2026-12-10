@@ -49,6 +49,9 @@
           </div>
         </dl>
       {% endif %}
+      <div class="action-row wiring-map-actions">
+        <button type="submit" form="wiring-editor" name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
+      </div>
       <div class="wiring-map-scroll">
         <div class="wiring-map" style="--cols: {{ columns }}">
           {% for panel in panels %}

@@ -104,7 +104,10 @@ class ProjectTests(unittest.TestCase):
             Accounts(self.archive.engine).create("altro", "seconda-password", "technician", False)
             self.assertEqual(client.get(route, auth=("altro", "seconda-password")).status_code, 404)
             network = client.get(route + "/edit?kind=network", auth=self.auth)
-            self.assertIn("Applica alla bozza", network.text)
+            submit = 'form="wiring-editor" name="action" value="save">Applica alla bozza'
+            self.assertLess(network.text.index(submit), network.text.index('class="wiring-map-scroll"'))
+            power_editor = client.get(route + "/edit?kind=power", auth=self.auth)
+            self.assertLess(power_editor.text.index(submit), power_editor.text.index('class="wiring-map-scroll"'))
             network = client.post(route + "/edit?kind=network", auth=self.auth, data={
                 "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
                 "panels": "P1-1 P1-2", "main": "ethernet:1",

@@ -64,7 +64,6 @@
     <label>Primo cabinet
       <input name="entry" value="{{ values.entry }}" placeholder="Primo della sequenza" autocapitalize="characters">
     </label>
-    <button name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
     {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
   </form>
 {% include "wiring_free.html" %}
