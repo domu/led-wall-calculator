@@ -103,6 +103,12 @@ class WiringTests(unittest.TestCase):
             self.assertEqual(pdf.status_code, 200)
             self.assertTrue(pdf.content.startswith(b"%PDF-"))
             self.assertIn(b"OPT 2", pdf.content)
+            headings = (b"Pannello e matrice", b"Schema di rete e porte", b"Schema di potenza")
+            offsets = [pdf.content.index(heading) for heading in headings]
+            self.assertEqual(offsets, sorted(offsets))
+            self.assertEqual(pdf.content.count(b"/Type /Page\n"), 3)
+            self.assertEqual(pdf.content.count(b"davide.pedrettibiagioni@gmail.com"), 3)
+            self.assertEqual(pdf.content.count(b"+39 340 919 1257"), 3)
             edited = client.post(editor + "?kind=network&segment=S1", auth=auth,
                                  data={**network, "revision": 3, "main": "ethernet:2", "backup": "ethernet:3"})
             self.assertIn("ETH 2 M", edited.text)
@@ -111,5 +117,8 @@ class WiringTests(unittest.TestCase):
                                   data={"token": token, "revision": 4, "action": "remove"})
             self.assertEqual(removed.status_code, 200)
             self.assertNotIn("400 W", removed.text)
+            network_only = client.get(path + "/wiring/pdf", auth=auth)
+            self.assertIn(b"Nessun circuito salvato", network_only.content)
+            self.assertEqual(network_only.content.count(b"/Type /Page\n"), 3)
         with TestClient(create_app(archive, *auth)) as restarted:
             self.assertIn("ETH 3 B", restarted.get(path + "/wiring", auth=auth).text)

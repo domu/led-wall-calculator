@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from wiring_pdf import build_wiring_pdf
 from wiring_plan import (
     empty_wiring_plan,
     next_network_segment_id,
@@ -17,6 +16,7 @@ from wiring_plan import (
 
 from .calculator import WallInput
 from .project_wiring import CONTROLLERS, PRESETS, diagram_data, find_project, layout_for, wall_geometry
+from .wiring_report import build_wiring_report
 
 
 def load_editor(record):
@@ -241,7 +241,7 @@ def editor_router(store, authorize, templates):
             raise HTTPException(422, str(exc)) from exc
         if not (plan["network_segments"] or plan["power_segments"]):
             raise HTTPException(404, "Salva uno schema aggiornato prima di esportarlo.")
-        content = build_wiring_pdf(diagram_data(geometry, plan), title=f"Cablaggio · {record['name']}")
+        content = build_wiring_report(record, geometry, plan)
         return Response(content, media_type="application/pdf", headers={
             **private, "Content-Disposition": f'attachment; filename="cablaggio-progetto-{project_id}.pdf"',
         })

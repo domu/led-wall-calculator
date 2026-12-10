@@ -395,7 +395,14 @@ def _build_pdf(
     return buffer.getvalue()
 
 
-def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
+def build_project_pdf(
+    data: dict[str, Any],
+    *,
+    title: str,
+    report_sections: dict[str, list[dict[str, Any]]] | None = None,
+    logo_path: str | None = None,
+    footer: str = _COPYRIGHT,
+) -> bytes:
     wall_width = data.get("wall_width_mm")
     wall_height = data.get("wall_height_mm")
     panel_width = data.get("panel_width_mm")
@@ -423,11 +430,16 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
         or data.get("network_segments")
         or any(item.get("kind") == "network" for item in [*points, *routes])
     )
-    pages = [("Layout LED wall", False, False)]
-    if has_network:
-        pages.append(("Schema di rete", False, True))
-    if has_power:
-        pages.append(("Schema di corrente", True, False))
+    if report_sections is not None:
+        pages = [("Pannello e matrice", False, False),
+                 ("Schema di rete e porte", False, True),
+                 ("Schema di potenza", True, False)]
+    else:
+        pages = [("Layout LED wall", False, False)]
+        if has_network:
+            pages.append(("Schema di rete", False, True))
+        if has_power:
+            pages.append(("Schema di corrente", True, False))
 
     page_width, page_height = landscape(A4)
     margin = 28
@@ -436,7 +448,8 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
     diagram_x = margin
     diagram_y = margin + footer_height
     diagram_width = page_width - 2 * margin - sidebar_width - 18
-    diagram_height = page_height - diagram_y - margin - 38
+    header_height = 62 if report_sections is not None else 38
+    diagram_height = page_height - diagram_y - margin - header_height
     scale = min(
         diagram_width / (wall_width * 1.2),
         diagram_height / (wall_height * 1.2),
@@ -464,7 +477,16 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
         pages, start=1
     ):
         pdf.setFont("Helvetica-Bold", 16)
-        pdf.drawString(margin, page_height - margin, f"{title[:70]} - {page_title}")
+        if report_sections is not None:
+            pdf.setFillColor(colors.HexColor("#13312e"))
+            pdf.drawString(margin, page_height - margin - 8, page_title)
+            pdf.setFont("Helvetica", 9)
+            pdf.drawString(margin, page_height - margin - 24, title[:110])
+            if logo_path:
+                pdf.drawImage(logo_path, page_width - margin - 50, page_height - margin - 46,
+                              width=50, height=50, preserveAspectRatio=True, anchor="c", mask="auto")
+        else:
+            pdf.drawString(margin, page_height - margin, f"{title[:70]} - {page_title}")
         pdf.setFillColor(colors.HexColor("#0B6B57"))
         pdf.setStrokeColor(colors.HexColor("#123d35"))
         pdf.rect(
@@ -647,21 +669,22 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
             pdf.drawString(point_x + 4, point_y + 4, point["id"][:48])
 
         sidebar_x = diagram_x + diagram_width + 18
-        sidebar_y = page_height - margin - 30
+        sidebar_y = page_height - margin - header_height + 2
         pdf.setFillColor(colors.black)
         project_summary = (
-            data.get("project_summary", []) if page_number == 1 else []
+            report_sections[page_title] if report_sections is not None
+            else data.get("project_summary", []) if page_number == 1 else []
         )
         if project_summary:
             for section in project_summary:
-                pdf.setFont("Helvetica-Bold", 8)
+                pdf.setFont("Helvetica-Bold", 9 if report_sections is not None else 8)
                 pdf.drawString(sidebar_x, sidebar_y, section["title"][:42])
-                sidebar_y -= 12
+                sidebar_y -= 14 if report_sections is not None else 12
                 pdf.setFont("Helvetica", 7)
                 for line in section["lines"]:
-                    pdf.drawString(sidebar_x, sidebar_y, line[:42])
-                    sidebar_y -= 9
-                sidebar_y -= 5
+                    pdf.drawString(sidebar_x, sidebar_y, line[:48 if report_sections is not None else 42])
+                    sidebar_y -= 10 if report_sections is not None else 9
+                sidebar_y -= 8 if report_sections is not None else 5
         elif not (include_power or include_network):
             pdf.setFont("Helvetica-Bold", 10)
             pdf.drawString(sidebar_x, sidebar_y, "Configurazione")
@@ -673,7 +696,7 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
             ):
                 pdf.drawString(sidebar_x, sidebar_y, line[:42])
                 sidebar_y -= 12
-        if include_power or include_network:
+        if report_sections is None and (include_power or include_network):
             summary_lines = []
             if include_power:
                 summary_lines.extend(
@@ -787,7 +810,7 @@ def build_project_pdf(data: dict[str, Any], *, title: str) -> bytes:
         pdf.setFillColor(colors.HexColor("#374151"))
         pdf.setFont("Helvetica", 8)
         pdf.drawString(margin, 16, f"Pagina {page_number} di {len(pages)}")
-        pdf.drawRightString(page_width - margin, 16, _COPYRIGHT)
+        pdf.drawRightString(page_width - margin, 16, footer)
         pdf.showPage()
 
     pdf.save()
