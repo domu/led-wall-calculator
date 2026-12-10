@@ -87,6 +87,9 @@ class WiringTests(unittest.TestCase):
             self.assertIn(f'href="{path}/wiring" id="wiring-tab-panoramica">Panoramica', network_editor)
             self.assertIn(f'href="{path}/wiring?view=matrice" id="wiring-tab-matrice">Matrice', network_editor)
             self.assertIn('class="fields wiring-port-fields"', network_editor)
+            for name in ("main", "backup"):
+                field = f'form="wiring-editor" name="{name}"'
+                self.assertLess(network_editor.index(field), network_editor.index('id="circuit-pixels"'))
             network = {
                 "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
                 "panels": "P1-3, P1-1 P1-2", "entry": "P1-1", "main": "ethernet:1", "backup": "optical:2",
@@ -109,6 +112,8 @@ class WiringTests(unittest.TestCase):
             self.assertIn('name="limit_watts" min="0" step="any" value="800.0"', reopened.text)
             self.assertLess(reopened.text.index('class="wiring-cabinet-selector"'),
                             reopened.text.index('id="line-watts"'))
+            self.assertLess(reopened.text.index('form="wiring-editor" type="number" name="limit_watts"'),
+                            reopened.text.index('id="line-usage"'))
             self.assertLess(reopened.text.index('id="line-usage"'), reopened.text.index('data-cabinet='))
             record = ProjectStore(archive.engine).get(int(path.rsplit("/", 1)[1]))
             plan = record["wiring"]["plan"]

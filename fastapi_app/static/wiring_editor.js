@@ -87,7 +87,7 @@ form.elements.panels.addEventListener("input", updateSelection);
 form.elements.limit_watts?.addEventListener("input", updateSelection);
 
 if (data.kind === "network") {
-  const selects = [...form.querySelectorAll("[data-port]")];
+  const selects = [form.elements.main, form.elements.backup];
   const occupied = new Set(data.diagram.network.filter((path) => path.segment_id !== data.selected)
     .flatMap((path) => {
       const match = /^(ETH|OPT) (\d+)$/.exec(path.port_label);

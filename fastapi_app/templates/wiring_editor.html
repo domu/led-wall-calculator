@@ -25,10 +25,6 @@
           {% endfor %}
         </select>
       </label>
-      <div class="fields wiring-port-fields">
-        <label>Porta principale<select name="main" data-port><option value="">Non assegnata</option></select></label>
-        <label>Porta di backup<select name="backup" data-port><option value="">Non assegnata</option></select></label>
-      </div>
     {% else %}
       <label>Punto corrente
         <select name="source">
@@ -37,9 +33,6 @@
           <option value="{{ point.id }}"{% if values.source == point.id %} selected{% endif %}>{{ point.id }} · {{ '%.1f'|format(point.x * 100) }}%, {{ '%.1f'|format(point.y * 100) }}%</option>
           {% endfor %}
         </select>
-      </label>
-      <label class="line-limit">Limite della linea (W)
-        <input type="number" name="limit_watts" min="0" step="any" value="{{ values.limit_watts|default('') }}">
       </label>
       {% if not cabinet_watts %}
       <div class="action-row"><a href="/projects/{{ project.id }}/wiring#panoramica">Imposta potenza cabinet</a></div>
