@@ -71,6 +71,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .editor-nav { width: auto; margin: .6rem 0 1rem; padding: 0; }
 .editor-nav [aria-current] { font-weight: 750; }
 .wiring-map-actions { margin-bottom: .65rem; }
+.wiring-save-status { color: var(--accent); font-weight: 650; }
 .wiring-map-scroll { overflow: auto; max-height: 19rem; }
 .wiring-map { display: grid; grid-template-columns: repeat(var(--cols), minmax(3.2rem, 1fr)); gap: .25rem; }
 .wiring-map .cabinet {
@@ -156,7 +157,7 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
   border-bottom: 1px solid var(--line); padding: .5rem 0; gap: .45rem;
 }
 .wiring-navigation a[aria-current] { color: white; border-color: var(--accent); background: var(--accent); }
-.wiring-pane, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
+.wiring-pane, #schema-led-wall, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
 .wiring-pane[hidden], #select-controller[hidden] { display: none; }
 .matrix-actions { margin-top: .8rem; }
 .free-drawing-menu summary {

@@ -113,10 +113,17 @@ class ProjectTests(unittest.TestCase):
                 "panels": "P1-1 P1-2", "main": "ethernet:1",
             })
             self.assertIn('"segment_id": "S1"', network.text)
+            self.assertEqual(network.url.path, route + "/edit")
+            self.assertEqual(network.url.params["segment"], "S1")
+            self.assertIn('role="status">Tracciato applicato alla bozza.', network.text)
+            self.assertIn('>Nuovo tracciato</a>', network.text)
             power = client.post(route + "/edit?kind=power", auth=self.auth, data={
                 "token": token, "revision": 2, "preset": "manual", "panels": "P1-1 P1-2",
             })
             self.assertIn('"segment_id": "AC1"', power.text)
+            self.assertEqual(power.url.path, route + "/edit")
+            self.assertEqual(power.url.params["segment"], "AC1")
+            self.assertIn('role="status">Tracciato applicato alla bozza.', power.text)
             self.assertIn("Nessun progetto salvato", client.get("/projects", auth=self.auth).text)
             overview = client.post(route, data={
                 "token": token, "revision": 3, "action": "complete_overview", "power": 240, "px": 300, "py": 250,

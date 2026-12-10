@@ -2,18 +2,15 @@
 {% block title %}Editor cablaggio · LED Wall Calculator{% endblock %}
 {% block content %}
 {% include "wiring_project_header.html" %}
-<div class="action-row">
-  <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Riepilogo {{ "rete" if kind == "network" else "potenza" }}</a>
-</div>
-<h2>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h2>
-<nav class="project-nav editor-nav" aria-label="Circuiti">
-  <a href="?kind={{ kind }}">Nuovo circuito</a>
+<nav class="project-nav editor-nav" aria-label="Tracciati">
   {% for segment in segments %}
-  <a href="?kind={{ kind }}&amp;segment={{ segment.id }}"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
+  <a href="?kind={{ kind }}&amp;segment={{ segment.id }}#schema-led-wall"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
   {% endfor %}
+  <a href="?kind={{ kind }}#schema-led-wall"{% if not segment_id %} aria-current="page"{% endif %}>Nuovo tracciato</a>
 </nav>
+<h2>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h2>
   <form method="post" class="card" id="wiring-editor">
-    <h2>{{ segment_id or 'Nuovo circuito' }}</h2>
+    <h2>{{ segment_id or 'Nuovo tracciato' }}</h2>
     <input type="hidden" name="token" value="{{ token }}">
     <input type="hidden" name="revision" value="{{ project.revision }}">
     {% if kind == 'network' %}

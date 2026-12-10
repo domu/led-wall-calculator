@@ -8,8 +8,11 @@
   <a href="{{ '/projects/' ~ project.id ~ '/wiring?view=matrice' if kind else '#matrice' }}" id="wiring-tab-matrice">Matrice</a>
   <a href="/projects/{{ project.id }}/wiring/edit?kind=network"{% if kind == 'network' %} aria-current="page"{% endif %}>Rete dati</a>
   <a href="/projects/{{ project.id }}/wiring/edit?kind=power"{% if kind == 'power' %} aria-current="page"{% endif %}>Alimentazione</a>
+  {% if kind %}
+  <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Riepilogo</a>
+  {% endif %}
 </nav>
-<section class="card wiring-overview-diagram{% if kind %} wiring-overview-with-selector{% endif %}" aria-labelledby="wall-diagram-title">
+<section id="schema-led-wall" class="card wiring-overview-diagram{% if kind %} wiring-overview-with-selector{% endif %}" aria-labelledby="wall-diagram-title">
   <h2 id="wall-diagram-title">Schema LED wall</h2>
   <div class="wiring-diagram-and-selector">
     <div class="wiring-diagram-preview">
@@ -51,6 +54,7 @@
       {% endif %}
       <div class="action-row wiring-map-actions">
         <button type="submit" form="wiring-editor" name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
+        {% if applied %}<span class="wiring-save-status" role="status">Tracciato applicato alla bozza.</span>{% endif %}
       </div>
       <div class="wiring-map-scroll">
         <div class="wiring-map" style="--cols: {{ columns }}">
