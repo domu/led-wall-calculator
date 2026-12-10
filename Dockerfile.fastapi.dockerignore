@@ -12,3 +12,4 @@
 **/__pycache__
 !novastar_catalog.py
 !wall_layout.py
+!wiring_pdf.py

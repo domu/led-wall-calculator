@@ -73,3 +73,16 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .copyright { padding: .8rem 1rem 1.4rem; text-align: center; color: #435d56; }
 .contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .35rem; }
 .contact-links a { color: #095e50; overflow-wrap: anywhere; }
+.editor-nav { width: auto; margin: .6rem 0 1rem; padding: 0; }
+.editor-nav [aria-current] { font-weight: 750; }
+.wiring-map-scroll { overflow: auto; max-height: 23rem; margin-bottom: 1rem; }
+.wiring-map { display: grid; grid-template-columns: repeat(var(--cols), minmax(3.2rem, 1fr)); gap: .25rem; }
+.wiring-map .cabinet {
+  margin: 0; padding: .3rem; min-height: 44px; color: #162a2b; background: #e6efeb;
+  border: 1px solid #aebfb7; font: 600 .8rem system-ui, sans-serif;
+}
+.wiring-map .cabinet[aria-pressed="true"] { background: #076451; color: white; }
+.wiring-map .cabinet:disabled { opacity: .43; cursor: default; }
+.secondary-button { background: #e9f0ed; color: #13312e; }
+
+.placing-waypoints { cursor: crosshair; }

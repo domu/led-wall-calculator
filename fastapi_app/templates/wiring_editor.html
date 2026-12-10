@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Editor cablaggio · LED Wall Calculator{% endblock %}
+{% block content %}
+<p><a href="/projects/{{ project.id }}/wiring">Torna a Rete e alimentazione</a></p>
+<h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
+<p>{{ project.name }}</p>
+<nav class="project-nav editor-nav" aria-label="Circuiti">
+  <a href="?kind={{ kind }}">Nuovo circuito</a>
+  {% for segment in segments %}
+  <a href="?kind={{ kind }}&amp;segment={{ segment.id }}"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
+  {% endfor %}
+</nav>
+<div class="layout wiring-layout">
+  <form method="post" class="card" id="wiring-editor">
+    <h2>{{ segment_id or 'Nuovo circuito' }}</h2>
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="revision" value="{{ project.revision }}">
+    {% if kind == 'network' %}
+      <label>Controller
+        <select name="controller" required>
+          <option value="">Seleziona un controller</option>
+          {% for model, controller in controllers.items() %}
+          <option value="{{ model }}"{% if values.controller == model %} selected{% endif %}>{{ model }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="fields">
+        <label>Porta principale<select name="main" data-port><option value="">Non assegnata</option></select></label>
+        <label>Porta di backup<select name="backup" data-port><option value="">Non assegnata</option></select></label>
+      </div>
+    {% else %}
+      <label>Punto corrente
+        <select name="source">
+          <option value="">Nuovo punto</option>
+          {% for point in sources %}
+          <option value="{{ point.id }}"{% if values.source == point.id %} selected{% endif %}>{{ point.id }} · {{ '%.1f'|format(point.x * 100) }}%, {{ '%.1f'|format(point.y * 100) }}%</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <details class="wiring-feed" {% if values.waypoints or values.source_x %}open{% endif %}>
+      <summary>Tratta di ingresso</summary>
+      <div class="fields">
+        <label>Origine X (%)<input type="number" name="source_x" min="-10" max="110" step="any" value="{{ values.source_x|default('') }}"></label>
+        <label>Origine Y (%)<input type="number" name="source_y" min="-10" max="110" step="any" value="{{ values.source_y|default('') }}"></label>
+      </div>
+      <p class="muted">Origine in alto a sinistra. Le coordinate valgono per un nuovo punto. Seleziona un punto corrente esistente per riutilizzarlo.</p>
+      <label>Tappe intermedie
+        <textarea name="waypoints" rows="3" placeholder="10; 20">{{ values.waypoints|default('') }}</textarea>
+      </label>
+      <p class="muted">Una coppia X; Y per riga. Puoi aggiungere tappe toccando l’anteprima.</p>
+      <button id="wiring-add-waypoint" type="button" class="secondary-button" aria-pressed="false">Aggiungi tappe dalla mappa</button>
+    </details>
+    <label>Percorso
+      <select name="preset">
+        {% for key, label in presets.items() %}
+        <option value="{{ key }}"{% if values.preset == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Cabinet in sequenza
+      <textarea name="panels" rows="3" placeholder="P1-1 P1-2 P1-3">{{ values.panels }}</textarea>
+    </label>
+    <label>Primo cabinet
+      <input name="entry" value="{{ values.entry }}" placeholder="Primo della sequenza" autocapitalize="characters">
+    </label>
+    <button name="action" value="save">Salva circuito</button>
+    {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
+  </form>
+  <section class="card" aria-labelledby="wall-map-title">
+    <h2 id="wall-map-title">Mappa cabinet</h2>
+    <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
+    <div class="wiring-map-scroll">
+      <div class="wiring-map" style="--cols: {{ columns }}">
+        {% for panel in panels %}
+        <button type="button" class="cabinet" data-cabinet="{{ panel.id }}" aria-pressed="false"{% if panel.id in occupied %} disabled{% endif %}>{{ panel.id }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <canvas id="wiring-preview" width="640" height="360" aria-label="Anteprima dei percorsi di cablaggio"></canvas>
+  </section>
+</div>
+<script id="wiring-data" type="application/json">{{ {
+  "columns": columns, "rows": rows, "kind": kind, "paths": paths,
+  "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
+  "backup": values.backup|default(""), "sources": sources
+}|tojson }}</script>
+<script src="{{ url_for('static', path='wiring_editor.js').path }}" defer></script>
+{% endblock %}

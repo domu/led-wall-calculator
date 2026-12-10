@@ -10,6 +10,7 @@ from novastar_catalog import novastar_products
 from wall_layout import build_panel_layout
 from wiring_plan import (
     ETHERNET_PORT_PIXEL_CAPACITY,
+    calculate_ethernet_port_usage,
     NETWORK_ROUTE_PRESETS,
     empty_wiring_plan,
     order_network_panels,
@@ -20,7 +21,7 @@ from .calculator import WallInput, calculate
 
 
 CONTROLLERS = {item["model"]: item for item in novastar_products if item["ethernet_ports"]}
-PRESETS = {key: value["label"] for key, value in NETWORK_ROUTE_PRESETS.items() if key != "manual"}
+PRESETS = {key: value["label"] for key, value in NETWORK_ROUTE_PRESETS.items()}
 MAX_CABINETS = 2500
 
 
@@ -49,9 +50,14 @@ def wall_geometry(data):
     return [nx, ny, data.cw, data.ch, px, py, data.power]
 
 
-def build_wiring(geometry, settings):
+def layout_for(geometry):
     nx, ny, width, height, px, py, watts = geometry
-    layout = build_panel_layout(nx, ny, width, height, px, py, watts or None)
+    return build_panel_layout(nx, ny, width, height, px, py, watts or None)
+
+
+def build_wiring(geometry, settings):
+    nx, ny, _, _, px, py, _ = geometry
+    layout = layout_for(geometry)
     order = order_network_panels(layout, [panel["id"] for panel in layout], settings.preset)
     controller = CONTROLLERS[settings.controller]
     positions = {panel["id"]: {"x": (panel["column"] - 0.5) / nx, "y": (panel["row"] - 0.5) / ny}
@@ -59,8 +65,6 @@ def build_wiring(geometry, settings):
     network_limit = ETHERNET_PORT_PIXEL_CAPACITY // (px * py)
     plan = empty_wiring_plan()
     plan["matrix_model"] = settings.controller
-    warnings = []
-    network_groups = []
     if network_limit:
         for index, start in enumerate(range(0, len(order), network_limit), 1):
             segment = f"S{index}"
@@ -69,17 +73,6 @@ def build_wiring(geometry, settings):
             port = index if index <= controller["ethernet_ports"] else None
             if port is not None:
                 plan["port_assignments"].append({"port": port, "role": "M", "segment_id": segment})
-            network_groups.append({"id": segment, "port": port, "panels": ids, "pixels": len(ids) * px * py})
-        if len(network_groups) > controller["ethernet_ports"]:
-            warnings.append("Alcuni segmenti non hanno una porta Ethernet disponibile.")
-    else:
-        warnings.append("Un solo cabinet supera il limite indicativo di pixel per porta Ethernet.")
-    if nx * px > controller["max_resolution_width"] or ny * py > controller["max_resolution_height"]:
-        warnings.append("La risoluzione supera le dimensioni massime dichiarate per il controller.")
-    if len(order) * px * py > controller["total_pixels"]:
-        warnings.append("Il totale dei pixel supera la capacità dichiarata del controller.")
-
-    power_groups = []
     for index, start in enumerate(range(0, len(order), settings.cabinets_per_line), 1):
         ids = order[start:start + settings.cabinets_per_line]
         line = f"AC{index}"
@@ -88,25 +81,58 @@ def build_wiring(geometry, settings):
         plan["power_segments"].append({
             "id": line, "source_point_id": point, "preset": settings.preset, "panel_ids": ids,
         })
-        power_groups.append({"id": line, "panels": ids, "watts": len(ids) * watts if watts else None})
+    return summarize_wiring(geometry, validate_wiring_plan(plan), layout=layout)
+
+
+def summarize_wiring(geometry, plan, *, layout=None):
+    nx, ny, _, _, px, py, watts = geometry
+    layout = layout if layout is not None else layout_for(geometry)
+    controller = CONTROLLERS.get(plan["matrix_model"])
+    warnings = []
+    network_groups = []
+    for segment in plan["network_segments"]:
+        assignments = [port for port in plan["port_assignments"] if port["segment_id"] == segment["id"]]
+        main = next((port for port in assignments if port["role"] == "M"), None)
+        network_groups.append({
+            "id": segment["id"], "port": main["port"] if main else None,
+            "ports": assignments, "panels": segment["panel_ids"], "pixels": len(segment["panel_ids"]) * px * py,
+        })
+    usage = calculate_ethernet_port_usage(
+        layout, plan["network_segments"], plan["port_assignments"], controller["ethernet_ports"],
+    ) if controller else []
+    if px * py > ETHERNET_PORT_PIXEL_CAPACITY:
+        warnings.append("Un solo cabinet supera il limite indicativo di pixel per porta Ethernet.")
+    if any(not group["port"] for group in network_groups):
+        warnings.append("Alcuni segmenti non hanno una porta principale assegnata.")
+    if any(port["remaining_pixels"] < 0 for port in usage):
+        warnings.append("Una o più porte Ethernet superano la capacità di riferimento.")
+    if controller and (nx * px > controller["max_resolution_width"] or ny * py > controller["max_resolution_height"]):
+        warnings.append("La risoluzione supera le dimensioni massime dichiarate per il controller.")
+    if controller and nx * ny * px * py > controller["total_pixels"]:
+        warnings.append("Il totale dei pixel supera la capacità dichiarata del controller.")
     if not watts:
         warnings.append("Imposta la potenza massima per cabinet nel progetto per stimare il carico delle linee.")
-    plan = validate_wiring_plan(plan)
+    power = [{"id": segment["id"], "panels": segment["panel_ids"],
+              "watts": len(segment["panel_ids"]) * watts if watts else None}
+             for segment in plan["power_segments"]]
     return {
-        "plan": plan, "network": network_groups, "power": power_groups,
+        "plan": plan, "network": network_groups, "power": power, "usage": usage,
         "warnings": warnings, "nx": nx, "ny": ny,
+        "network_covered": sum(len(group["panels"]) for group in network_groups),
+        "power_covered": sum(len(group["panels"]) for group in power),
         "total_watts": nx * ny * watts if watts else None,
     }
 
 
+def find_project(store, project_id):
+    record = store.get(project_id)
+    if record is None:
+        raise HTTPException(404, "Progetto non trovato.")
+    return record
+
+
 def wiring_router(store, authorize, templates):
     router = APIRouter(prefix="/projects")
-
-    def get_record(project_id):
-        record = store.get(project_id)
-        if record is None:
-            raise HTTPException(404, "Progetto non trovato.")
-        return record
 
     def page(request, token, record, values=None, summary=None, error=None, status=200):
         saved = record["wiring"]
@@ -120,27 +146,27 @@ def wiring_router(store, authorize, templates):
         if values is None:
             values = saved["settings"] if saved else {"preset": "horizontal_snake_up"}
             if saved and not stale:
-                summary = build_wiring(geometry, WiringSettings.model_validate(values))
+                summary = summarize_wiring(geometry, saved["plan"])
         return templates.TemplateResponse(request, "wiring.html", {
             "project": record, "token": token, "values": values, "summary": summary,
             "controllers": CONTROLLERS, "presets": PRESETS, "capacity": ETHERNET_PORT_PIXEL_CAPACITY,
             "error": error, "stale": stale, "geometry_error": geometry_error,
+            "stored": values is not None and saved and not stale and summary and summary["plan"] == saved["plan"],
         }, status_code=status, headers={"Cache-Control": "no-store"})
 
     @router.get("/{project_id}/wiring", response_class=HTMLResponse)
     def wiring(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
-        return page(request, token, get_record(project_id))
+        return page(request, token, find_project(store, project_id))
 
     @router.post("/{project_id}/wiring", response_class=HTMLResponse)
     async def submit(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
-
         async with request.form() as form:
             if not hmac.compare_digest(str(form.get("token", "")).encode(), token.encode()):
                 raise HTTPException(403, "Modulo non valido.")
             values = {key: form.get(key) for key in WiringSettings.model_fields}
             revision = form.get("revision")
             save = form.get("action") == "save"
-        record = await run_in_threadpool(get_record, project_id)
+        record = await run_in_threadpool(find_project, store, project_id)
         if revision != str(record["revision"]):
             raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
         try:

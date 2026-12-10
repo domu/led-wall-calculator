@@ -58,3 +58,51 @@ class WiringTests(unittest.TestCase):
             stale = restarted.get(wiring, auth=auth)
             self.assertIn("Il LED wall è cambiato", stale.text)
             self.assertNotIn("AC8", stale.text)
+
+    def test_manual_ports_circuits_and_pdf(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        archive = Archive(directory / "led-wall.sqlite3", PANEL_ARCHIVE_PATH)
+        auth = ("admin", "test-password")
+        with TestClient(create_app(archive, *auth)) as client:
+            response = client.get("/projects/new", auth=auth)
+            token = re.search(r'name="token" value="([^"]+)"', response.text).group(1)
+            path = client.post("/projects/new", auth=auth, follow_redirects=False,
+                               data={"token": token, "name": "Cablaggio manuale", "power": 200}).headers["location"]
+            editor = path + "/wiring/edit"
+            self.assertEqual(client.get(editor + "?kind=network").status_code, 401)
+            self.assertIn("Mappa cabinet", client.get(editor + "?kind=network", auth=auth).text)
+            network = {
+                "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
+                "panels": "P1-3, P1-1 P1-2", "entry": "P1-1", "main": "ethernet:1", "backup": "optical:2",
+                "source_x": "-5", "source_y": "25", "waypoints": "10; 20",
+            }
+            response = client.post(editor + "?kind=network", auth=auth, data=network)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("ETH 1 M", response.text)
+            self.assertIn("OPT 2 B", response.text)
+            self.assertIn("P1-1 → P1-2 → P1-3", response.text)
+            duplicate = client.post(editor + "?kind=network", auth=auth,
+                                    data={**network, "revision": 2, "panels": "P2-1", "entry": "P2-1", "backup": ""})
+            self.assertEqual(duplicate.status_code, 422)
+            power = {"token": token, "revision": 2, "preset": "manual", "panels": "P1-1 P1-2",
+                     "source_x": "-5", "source_y": "25", "waypoints": "10; 10"}
+            self.assertIn("400 W", client.post(editor + "?kind=power", auth=auth, data=power).text)
+            record = ProjectStore(archive.engine).get(int(path.rsplit("/", 1)[1]))
+            plan = record["wiring"]["plan"]
+            self.assertTrue(any(point["kind"] == "power" and point["x"] == -0.05 for point in plan["points"]))
+            self.assertEqual(len(plan["routes"]), 2)
+            self.assertIn("10; 20", client.get(editor + "?kind=network&segment=S1", auth=auth).text)
+            pdf = client.get(path + "/wiring/pdf", auth=auth)
+            self.assertEqual(pdf.status_code, 200)
+            self.assertTrue(pdf.content.startswith(b"%PDF-"))
+            self.assertIn(b"OPT 2", pdf.content)
+            edited = client.post(editor + "?kind=network&segment=S1", auth=auth,
+                                 data={**network, "revision": 3, "main": "ethernet:2", "backup": "ethernet:3"})
+            self.assertIn("ETH 2 M", edited.text)
+            self.assertIn("ETH 3 B", edited.text)
+            removed = client.post(editor + "?kind=power&segment=AC1", auth=auth,
+                                  data={"token": token, "revision": 4, "action": "remove"})
+            self.assertEqual(removed.status_code, 200)
+            self.assertNotIn("400 W", removed.text)
+        with TestClient(create_app(archive, *auth)) as restarted:
+            self.assertIn("ETH 3 B", restarted.get(path + "/wiring", auth=auth).text)

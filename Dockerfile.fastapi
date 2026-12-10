@@ -6,7 +6,7 @@ COPY fastapi_app/requirements.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt && pip check \
     && useradd --create-home --uid 10001 ledwall \
     && install -d -o ledwall -g ledwall /app/data
-COPY advanced_sizing.py led_products.py panel_archive.py wiring_plan.py novastar_catalog.py wall_layout.py panel_archive.json ./
+COPY advanced_sizing.py led_products.py panel_archive.py wiring_plan.py novastar_catalog.py wall_layout.py wiring_pdf.py panel_archive.json ./
 COPY fastapi_app/ fastapi_app/
 USER ledwall
 EXPOSE 8000
