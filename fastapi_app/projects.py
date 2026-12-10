@@ -53,6 +53,16 @@ class ProjectStore:
             return project_id
 
 
+    def save_wiring(self, project_id, revision, wiring):
+        with self.engine.begin() as db:
+            updated = db.execute(projects.update().where(
+                projects.c.id == project_id, projects.c.revision == revision,
+            ).values(wiring=wiring, revision=projects.c.revision + 1,
+                     updated_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+            if updated.rowcount != 1:
+                raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
+
+
 def project_router(store, authorize, templates, render_calculator):
     router = APIRouter(prefix="/projects", dependencies=[Depends(authorize)])
     protected = {"Cache-Control": "no-store"}

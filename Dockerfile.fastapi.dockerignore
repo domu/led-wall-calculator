@@ -11,3 +11,4 @@
 !panel_archive.json
 **/__pycache__
 !novastar_catalog.py
+!wall_layout.py

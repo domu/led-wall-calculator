@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from led_products import MAINTENANCE, PRODUCTS
 from .archive import Archive
 from .calculator import WallInput, calculate, wall_form_values
+from .project_wiring import wiring_router
 from .projects import ProjectStore, project_router
 
 
@@ -145,5 +146,7 @@ def create_app(archive=None, username=None, password=None):
             raise HTTPException(404, "Profilo non trovato.")
         return RedirectResponse("/panels", status_code=303)
 
-    app.include_router(project_router(ProjectStore(archive.engine), authorize, templates, commercial))
+    projects = ProjectStore(archive.engine)
+    app.include_router(project_router(projects, authorize, templates, commercial))
+    app.include_router(wiring_router(projects, authorize, templates))
     return app

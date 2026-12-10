@@ -21,6 +21,7 @@ projects = Table(
     Column("customer", String(160), nullable=False),
     Column("notes", Text, nullable=False),
     Column("configuration", JSON, nullable=False),
+    Column("wiring", JSON, nullable=True),
     Column("revision", Integer, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )

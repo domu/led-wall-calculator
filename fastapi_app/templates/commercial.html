@@ -9,7 +9,10 @@
 {% block title %}{{ 'Area progetto' if project else 'Area commerciale' }} · LED Wall Calculator{% endblock %}
 {% block content %}
 {% if project %}
-<p><a href="/projects">Torna ai progetti</a></p>
+<p class="project-nav">
+  <a href="/projects">Torna ai progetti</a>
+  {% if project.id %}<a href="/projects/{{ project.id }}/wiring">Rete e alimentazione</a>{% endif %}
+</p>
 <h1>{{ project.details.get('name') or 'Nuovo progetto' }}</h1>
 {% else %}<h1>Area commerciale</h1>{% endif %}
 <div class="layout">
