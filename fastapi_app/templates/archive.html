@@ -2,35 +2,53 @@
 {% block title %}Archivio pannelli · LED Wall Calculator{% endblock %}
 {% block content %}
 <h1>Archivio pannelli</h1>
-<div class="layout archive-layout">
+<div class="action-row above-list">
+  <a class="button-link primary" href="#profile-form">{{ 'Vai alla modifica' if panel_id is not none else 'Nuovo profilo' }}</a>
+  <a class="button-link" href="/panels/export">Esporta JSON</a>
+</div>
+<div class="archive-stack">
   <section class="card">
-    <div class="section-header"><h2>Profili salvati</h2><a href="/panels/export">Esporta JSON</a></div>
+    <h2>Profili salvati</h2>
     <div class="table-wrap">
-      <table>
+      <table class="records-table">
         <thead><tr><th>Nome</th><th>Produttore</th><th>Progetto</th><th>Cabinet (mm)</th><th></th></tr></thead>
         <tbody>{% for id, item in profiles %}
-          <tr><td>{{ item.name }}</td><td>{{ item.manufacturer }}</td><td>{{ item.project }}</td>
-              <td>{{ item.width_mm }} × {{ item.height_mm }}</td>
-              <td><a href="/panels?edit={{ id }}" aria-label="Modifica {{ item.name }}">Modifica</a></td></tr>
+          <tr><td>{{ item.name }}</td><td data-label="Produttore">{{ item.manufacturer }}</td><td data-label="Progetto">{{ item.project }}</td>
+              <td data-label="Cabinet (mm)">{{ item.width_mm }} × {{ item.height_mm }}</td>
+              <td><a href="/panels?edit={{ id }}#profile-form" aria-label="Modifica {{ item.name }}">Modifica</a></td></tr>
         {% endfor %}</tbody>
       </table>
     </div>
     {% if not profiles %}<p>Nessun profilo salvato.</p>{% endif %}
   </section>
-  <form method="post" action="/panels" class="card">
+  <form method="post" action="/panels" class="card" id="profile-form">
     <h2>{{ 'Modifica profilo' if panel_id is not none else 'Nuovo profilo' }}</h2>
     <input type="hidden" name="token" value="{{ token }}">
     {% if panel_id is not none %}<input type="hidden" name="panel_id" value="{{ panel_id }}">{% endif %}
-    <div class="fields">
-      {% for key, (label, convert) in fields.items() %}
-      <label>{{ label }}
-        <input required name="{{ key }}" value="{{ profile.get(key, '') }}"
-               {% if convert.__name__ == 'int' %}type="number" step="1" min="1"
-               {% elif convert.__name__ == 'float' %}type="number" step="any" min="0"
-               {% else %}type="text"{% endif %}>
-      </label>
-      {% endfor %}
-    </div>
+    <fieldset>
+      <legend>Identificazione</legend>
+      <div class="fields profile-identity">
+        {% for key in ('name', 'manufacturer', 'project') %}
+        <label>{{ fields[key][0] }}<input required name="{{ key }}" value="{{ profile.get(key, '') }}"></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Specifiche cabinet</legend>
+      <div class="fields">
+        {% for key in ('width_mm', 'height_mm', 'pixel_pitch_mm', 'max_absorption_w') %}
+        <label>{{ fields[key][0] }}<input type="number" step="any" min="0" name="{{ key }}" value="{{ profile.get(key, '') }}" required></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Disposizione LED wall</legend>
+      <div class="fields">
+        {% for key in ('panels_across', 'panels_down') %}
+        <label>{{ fields[key][0] }}<input type="number" name="{{ key }}" min="1" step="1" value="{{ profile.get(key, '') }}" required></label>
+        {% endfor %}
+      </div>
+    </fieldset>
     <button>Salva profilo</button>
     {% if panel_id is not none %}<a class="cancel" href="/panels">Annulla</a>{% endif %}
   </form>

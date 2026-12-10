@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import hmac
 import os
 from contextlib import asynccontextmanager
@@ -16,22 +17,22 @@ from led_products import MAINTENANCE, PRODUCTS
 from .archive import Archive
 from .auth import configure_access
 from .calculator import WallInput, calculate, wall_form_values
-from .project_wiring import wiring_router
+from .project_wiring import draft_router, wiring_router
 from .projects import ProjectStore, project_router
 from .wiring_editor import editor_router
 
 
 APP_DIR = Path(__file__).parent
 PANEL_FIELDS = {
-    "name": ("Nome", str),
+    "name": ("Nome del pannello", str),
     "manufacturer": ("Produttore", str),
-    "project": ("Progetto", str),
+    "project": ("Progetto associato", str),
     "width_mm": ("Larghezza (mm)", float),
     "height_mm": ("Altezza (mm)", float),
-    "pixel_pitch_mm": ("Pitch (mm)", float),
+    "pixel_pitch_mm": ("Pixel pitch (mm)", float),
     "max_absorption_w": ("Assorbimento massimo (W)", float),
-    "panels_across": ("Colonne", int),
-    "panels_down": ("Righe", int),
+    "panels_across": ("Pannelli orizzontali", int),
+    "panels_down": ("Pannelli verticali", int),
 }
 PUBLIC_PRODUCTS = {code: {k: v for k, v in product.items() if k != "cost_m2"} for code, product in PRODUCTS.items()}
 
@@ -59,6 +60,7 @@ def create_app(archive=None, username=None, password=None):
         return templates.TemplateResponse(request, "commercial.html", {
             "values": {**WallInput().model_dump(), **values}, "result": result, "error": error, "products": PUBLIC_PRODUCTS,
             "maintenance_options": MAINTENANCE, "project": project,
+            "calculated_at": datetime.now(timezone.utc).isoformat(timespec="seconds") if result else None,
         }, status_code=status, headers={"Cache-Control": "no-store"} if project is not None else None)
 
     @app.get("/healthz")
@@ -137,6 +139,7 @@ def create_app(archive=None, username=None, password=None):
         return RedirectResponse("/panels", status_code=303)
 
     projects = ProjectStore(archive.engine)
+    app.include_router(draft_router(projects, authorize, templates, commercial))
     app.include_router(project_router(projects, authorize, templates, commercial))
     app.include_router(wiring_router(projects, authorize, templates))
     app.include_router(editor_router(projects, authorize, templates))

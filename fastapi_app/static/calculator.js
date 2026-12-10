@@ -35,8 +35,15 @@ form.elements.preset.addEventListener("change", () => {
   showNativeFields();
 });
 
-const canvas = document.querySelector("#comparison");
-if (canvas) {
+function paintSummary() {
+  const stamp = document.querySelector(".calculated-at");
+  if (stamp) {
+    stamp.textContent = new Intl.DateTimeFormat("it-IT", {
+      dateStyle: "short", timeStyle: "medium",
+    }).format(new Date(stamp.dateTime));
+  }
+  const canvas = document.querySelector("#comparison");
+  if (!canvas) return;
   const wall = JSON.parse(document.querySelector("#wall-data").textContent);
   const shapes = [
     { width: wall.width, height: wall.height, label: "LED wall", color: "#68e5bb" },
@@ -60,4 +67,46 @@ if (canvas) {
     ctx.strokeRect(24, 288 - h, w, h);
     if (w >= 45 && h >= 20) ctx.fillText(label, 19 + w, 305 - h, w - 8);
   }
+}
+
+
+paintSummary();
+
+if (form.getAttribute("action") === "/") {
+  let timer;
+  let request;
+  let sequence = 0;
+  function scheduleCalculation() {
+    clearTimeout(timer);
+    request?.abort();
+    const current = ++sequence;
+    const status = document.querySelector("#recalculation-status");
+    if (!form.checkValidity()) {
+      status.textContent = "Controlla i valori inseriti. Il riepilogo mostra l’ultimo calcolo valido.";
+      return;
+    }
+    status.textContent = "Aggiornamento…";
+    timer = setTimeout(async () => {
+      request = new AbortController();
+      try {
+        const response = await fetch("/", {
+          method: "POST", body: new URLSearchParams(new FormData(form)), signal: request.signal,
+        });
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        if (current !== sequence) return;
+        const summary = page.querySelector("#wall-summary");
+        if (!summary) throw new Error("Riepilogo assente");
+        document.querySelector("#wall-summary").replaceWith(summary);
+        summary.querySelector("#recalculation-status").textContent =
+          page.querySelector(".notice[role=alert]")?.textContent || "";
+        paintSummary();
+      } catch (error) {
+        if (current === sequence && error.name !== "AbortError") {
+          status.textContent = "Aggiornamento non riuscito. Riprova con Calcola.";
+        }
+      }
+    }, 350);
+  }
+  form.addEventListener("input", scheduleCalculation);
+  form.addEventListener("change", scheduleCalculation);
 }

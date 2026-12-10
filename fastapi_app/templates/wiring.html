@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Rete e alimentazione · LED Wall Calculator{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ project.id }}">Torna al progetto</a></p>
+<div class="action-row">
+  {% if draft %}<a class="button-link" href="/">Calcolatore</a><a class="button-link" href="/projects">Progetti salvati</a>
+  {% else %}<a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>{% endif %}
+</div>
 <h1>Rete e alimentazione</h1>
-<p>{{ project.name }}</p>
+{% if draft %}
+<p class="muted">Bozza non salvata · {{ wall_result.resolution_x }} × {{ wall_result.resolution_y }} px</p>
+{% else %}<p>{{ project.name }}</p>{% endif %}
 {% if geometry_error %}<p role="alert" class="notice">{{ geometry_error }}</p>{% endif %}
 {% if stale %}<p role="status" class="notice">Il LED wall è cambiato dopo l’ultimo salvataggio dello schema. Calcola e salva uno schema aggiornato.</p>{% endif %}
 {% if not geometry_error %}
-<div class="project-nav">
+{% if not draft %}<div class="project-nav">
   <a href="wiring/edit?kind=network">Modifica rete dati</a>
   <a href="wiring/edit?kind=power">Modifica alimentazione</a>
   {% if stored and (summary.network or summary.power) %}
   <a href="wiring/pdf">Scarica PDF salvato</a>
   {% endif %}
-</div>
+</div>{% endif %}
 <section class="card wiring-overview-diagram" aria-labelledby="wall-diagram-title">
   <h2 id="wall-diagram-title">Schema LED wall</h2>
   <canvas id="wall-wiring-overview" width="640" height="360"
@@ -27,12 +32,20 @@
   <script src="{{ url_for('static', path='wiring_overview.js').path }}" type="module"></script>
 </section>
 <div class="layout wiring-layout">
-  <form method="post" class="card">
+  <form method="post" class="card"{% if draft %} action="/projects/draft/wiring"{% endif %}>
     <h2>Generazione automatica</h2>
     <input type="hidden" name="token" value="{{ token }}">
-    <input type="hidden" name="revision" value="{{ project.revision }}">
+    {% if draft %}
+    {% for key, value in draft.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    {% if draft.px is defined %}<input type="hidden" name="native" value="on">{% endif %}
+    <div class="fields">
+      <label>Nome progetto<input name="name" maxlength="160" value="{{ project.name|default('') }}"></label>
+      <label>Cliente<input name="customer" maxlength="160" value="{{ project.customer|default('') }}"></label>
+    </div>
+    <label class="project-notes">Note<textarea name="notes" rows="2" maxlength="5000">{{ project.notes|default('') }}</textarea></label>
+    {% else %}<input type="hidden" name="revision" value="{{ project.revision }}">{% endif %}
     <label>Controller
-      <select name="controller" required>
+      <select name="controller"{% if not draft %} required{% endif %}>
         <option value="">Seleziona un controller</option>
         {% for model, controller in controllers.items() %}
           <option value="{{ model }}" {% if values.controller == model %}selected{% endif %}>{{ model }} · {{ controller.ethernet_ports }} porte Ethernet</option>
@@ -47,12 +60,12 @@
       </select>
     </label>
     <label>Cabinet per linea di alimentazione
-      <input type="number" name="cabinets_per_line" min="1" max="2500" step="1" required
+      <input type="number" name="cabinets_per_line" min="1" max="2500" step="1"{% if not draft %} required{% endif %}
              value="{{ values.cabinets_per_line or '' }}">
     </label>
     <p class="muted">Inserisci il limite previsto dal produttore per la configurazione usata.</p>
     <button name="action" value="preview">Calcola schema</button>
-    <button name="action" value="save">Salva schema automatico</button>
+    <button name="action" value="save">{{ 'Salva progetto' if draft else 'Salva schema automatico' }}</button>
     {% if project.wiring %}<p class="muted">Salvare uno schema automatico sostituisce i circuiti già salvati.</p>{% endif %}
   </form>
   {% if summary %}

@@ -24,4 +24,5 @@ projects = Table(
     Column("wiring", JSON, nullable=True),
     Column("revision", Integer, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    Column("deleted_at", DateTime, nullable=True),
 )

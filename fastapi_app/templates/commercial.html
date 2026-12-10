@@ -76,11 +76,15 @@
     <button name="action" value="save">Salva progetto</button>
     {% else %}
     <button>Calcola</button>
-    <button formaction="/projects/prepare">Continua nell’area progetto</button>
+    <button formaction="/projects/prepare" formmethod="get" class="secondary-button">Area progetto</button>
     {% endif %}
   </form>
-  <section class="card" aria-labelledby="results">
+  <section class="card" id="wall-summary" aria-labelledby="results">
     <h2 id="results">Riepilogo</h2>
+    <p id="recalculation-status" class="muted" role="status"></p>
+    {% if calculated_at %}
+    <p class="muted">Ultima modifica <time class="calculated-at" datetime="{{ calculated_at }}">{{ calculated_at }}</time></p>
+    {% endif %}
     {% if result %}
       <dl class="metrics">
         <div><dt>Cabinet</dt><dd>{{ result.nx }} × {{ result.ny }}</dd></div>

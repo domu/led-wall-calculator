@@ -9,9 +9,14 @@
 <body>
   <header class="top"><nav aria-label="Navigazione">
     <a class="brand" href="/">LED Wall Calculator</a>
-    <a href="/">Calcolatore</a>
+    <a href="/"{% if request.url.path == "/" %} aria-current="page"{% endif %}>Calcolatore</a>
     <a href="/projects">Progetti</a>
     <a href="/panels">Archivio pannelli</a>
+    {% if active_user %}
+    <span class="user-indicator">Utente <strong>{{ active_user }}</strong></span>
+    {% elif request.url.path != '/login' %}
+    <a href="/login">Accedi</a>
+    {% endif %}
   </nav></header>
   <main>
     {% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}

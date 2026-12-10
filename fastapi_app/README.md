@@ -33,7 +33,8 @@ Il calcolatore pubblico espone anche `POST /api/calculate` e la specifica su
 
 Apri `/projects` con lo stesso account locale dell'archivio. Puoi creare
 un progetto da zero oppure trasferire i dati dal calcolatore pubblico con
-**Continua nell’area progetto**. Salva il nome, il cliente, le note e i parametri
+**Area progetto**. Puoi calcolare lo schema automatico in bozza prima di salvare.
+Salva il nome, il cliente, le note e i parametri
 del LED wall. Il riepilogo viene ricalcolato quando riapri il progetto.
 
 Alembic aggiunge la tabella dei progetti al database esistente. Conserva lo

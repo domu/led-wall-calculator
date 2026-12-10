@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Cancella progetto · LED Wall Calculator{% endblock %}
+{% block content %}
+<h1>Cancella progetto</h1>
+<form class="card confirm-card" method="post">
+  <p>Confermi la cancellazione di <strong>{{ project.name }}</strong> e del suo schema di cablaggio?</p>
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="revision" value="{{ project.revision }}">
+  <div class="action-row">
+    <a class="button-link" href="/projects">Annulla</a>
+    <button class="danger-button">Cancella progetto</button>
+  </div>
+</form>
+{% endblock %}

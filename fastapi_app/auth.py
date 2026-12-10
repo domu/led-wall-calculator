@@ -12,7 +12,7 @@ from fastapi.security import HTTPBasic
 
 SESSION_COOKIE = "led_wall_session"
 SESSION_SECONDS = 12 * 60 * 60
-PRIVATE_PATH = re.compile(r"/(?:panels(?:/export)?|projects(?:/new|/\d+(?:/wiring)?)?)")
+PRIVATE_PATH = re.compile(r"/(?:panels(?:/export)?|projects(?:/new|/prepare|/\d+(?:/delete|/wiring(?:/edit|/pdf)?)?)?)")
 
 
 def destination(value):
@@ -44,6 +44,13 @@ def configure_access(app, templates, username, password):
         return (expires.isascii() and expires.isdecimal() and len(expires) <= 12
                 and int(expires) > time.time()
                 and hmac.compare_digest(signed.encode(), signature(expires).encode()))
+
+    def active_user(request):
+        return {"active_user": getattr(request.state, "active_user", None) or (
+            username if password and valid_session(request.cookies.get(SESSION_COOKIE, "")) else None
+        )}
+
+    templates.context_processors.append(active_user)
 
     def login_page(request, next_url, error=None, status=200):
         return templates.TemplateResponse(request, "login.html", {
@@ -83,6 +90,7 @@ def configure_access(app, templates, username, password):
             raise HTTPException(303, headers={**private, "Location": "/login?" + urlencode({"next": target})})
         credentials = await basic(request)
         if credentials and valid_credentials(credentials.username, credentials.password):
+            request.state.active_user = username
             return form_token
         raise HTTPException(401, "Accesso riservato.", headers={"WWW-Authenticate": 'Basic realm="LED Wall Calculator"'})
 

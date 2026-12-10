@@ -28,35 +28,59 @@ class ProjectStore:
         with self.engine.connect() as db:
             return db.execute(select(
                 projects.c.id, projects.c.name, projects.c.customer, projects.c.updated_at,
-            ).order_by(projects.c.updated_at.desc(), projects.c.id.desc())).mappings().all()
+            ).where(projects.c.deleted_at.is_(None)).order_by(projects.c.updated_at.desc(), projects.c.id.desc())).mappings().all()
 
     def get(self, project_id):
         with self.engine.connect() as db:
-            return db.execute(select(projects).where(projects.c.id == project_id)).mappings().one_or_none()
+            return db.execute(select(projects).where(projects.c.id == project_id, projects.c.deleted_at.is_(None))).mappings().one_or_none()
 
-    def save(self, details, configuration, project_id=None, revision=None):
+    def save(self, details, configuration, project_id=None, revision=None, *, wiring=None):
         values = {
             **details.model_dump(), "configuration": configuration.model_dump(),
             "updated_at": datetime.now(timezone.utc).replace(tzinfo=None),
         }
         with self.engine.begin() as db:
             if project_id is None:
-                result = db.execute(projects.insert().values(**values, revision=1))
+                result = db.execute(projects.insert().values(**values, revision=1, wiring=wiring))
                 return result.inserted_primary_key[0]
             updated = db.execute(projects.update().where(
-                projects.c.id == project_id, projects.c.revision == revision,
+                projects.c.id == project_id, projects.c.revision == revision, projects.c.deleted_at.is_(None),
             ).values(**values, revision=projects.c.revision + 1))
             if updated.rowcount != 1:
-                if db.scalar(select(projects.c.id).where(projects.c.id == project_id)) is None:
+                if db.scalar(select(projects.c.id).where(projects.c.id == project_id, projects.c.deleted_at.is_(None))) is None:
                     raise HTTPException(404, "Progetto non trovato.")
                 raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di salvare.")
             return project_id
 
 
+    def duplicate(self, project_id):
+        with self.engine.begin() as db:
+            db.exec_driver_sql("BEGIN IMMEDIATE")
+            record = db.execute(select(projects).where(projects.c.id == project_id, projects.c.deleted_at.is_(None))).mappings().one_or_none()
+            if record is None:
+                raise HTTPException(404, "Progetto non trovato.")
+            copy = {key: record[key] for key in ("customer", "notes", "configuration", "wiring")}
+            suffix = " (copia)"
+            db.execute(projects.insert().values(
+                **copy, name=record["name"][:160-len(suffix)] + suffix, revision=1,
+                updated_at=datetime.now(timezone.utc).replace(tzinfo=None),
+            ))
+
+    def remove(self, project_id, revision):
+        with self.engine.begin() as db:
+            result = db.execute(projects.update().where(
+                projects.c.id == project_id, projects.c.revision == revision, projects.c.deleted_at.is_(None),
+            ).values(deleted_at=datetime.now(timezone.utc).replace(tzinfo=None), revision=projects.c.revision + 1))
+            if result.rowcount != 1:
+                if db.scalar(select(projects.c.id).where(projects.c.id == project_id, projects.c.deleted_at.is_(None))) is None:
+                    raise HTTPException(404, "Progetto non trovato.")
+                raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di cancellarlo.")
+
+
     def save_wiring(self, project_id, revision, wiring):
         with self.engine.begin() as db:
             updated = db.execute(projects.update().where(
-                projects.c.id == project_id, projects.c.revision == revision,
+                projects.c.id == project_id, projects.c.revision == revision, projects.c.deleted_at.is_(None),
             ).values(wiring=wiring, revision=projects.c.revision + 1,
                      updated_at=datetime.now(timezone.utc).replace(tzinfo=None)))
             if updated.rowcount != 1:
@@ -74,24 +98,14 @@ def project_router(store, authorize, templates, render_calculator):
         })
 
     @router.get("", response_class=HTMLResponse)
-    def listing(request: Request):
-        return templates.TemplateResponse(request, "projects.html", {"projects": store.list()}, headers=protected)
+    def listing(request: Request, token: Annotated[str, Depends(authorize)]):
+        return templates.TemplateResponse(request, "projects.html",
+                                          {"projects": store.list(), "token": token}, headers=protected)
 
     @router.get("/new", response_class=HTMLResponse)
     def new(request: Request, token: Annotated[str, Depends(authorize)]):
         data = WallInput()
         return editor(request, token, data.model_dump(), result=calculate(data))
-
-    @router.post("/prepare", response_class=HTMLResponse)
-    async def prepare(request: Request, token: Annotated[str, Depends(authorize)]):
-        # This endpoint only renders a draft. Saving requires the authenticated form token.
-        async with request.form() as form:
-            values = wall_form_values(form)
-        try:
-            result = calculate(WallInput.model_validate(values))
-        except ValueError:
-            return editor(request, token, values, error="Controlla i valori del LED wall.", status=422)
-        return editor(request, token, values, result=result)
 
     @router.get("/{project_id}", response_class=HTMLResponse)
     def detail(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
@@ -137,5 +151,33 @@ def project_router(store, authorize, templates, render_calculator):
     @router.post("/{project_id}", response_class=HTMLResponse)
     async def update(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
         return await save(request, token, project_id)
+
+    @router.post("/{project_id}/duplicate")
+    async def duplicate(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
+        async with request.form() as form:
+            if not hmac.compare_digest(str(form.get("token", "")).encode(), token.encode()):
+                raise HTTPException(403, "Modulo non valido.")
+        await run_in_threadpool(store.duplicate, project_id)
+        return RedirectResponse("/projects", status_code=303)
+
+    @router.get("/{project_id}/delete", response_class=HTMLResponse)
+    def confirm_delete(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
+        record = store.get(project_id)
+        if record is None:
+            raise HTTPException(404, "Progetto non trovato.")
+        return templates.TemplateResponse(request, "project_delete.html",
+                                          {"project": record, "token": token}, headers=protected)
+
+    @router.post("/{project_id}/delete")
+    async def delete_project(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
+        async with request.form() as form:
+            if not hmac.compare_digest(str(form.get("token", "")).encode(), token.encode()):
+                raise HTTPException(403, "Modulo non valido.")
+            try:
+                revision = int(form.get("revision"))
+            except (TypeError, ValueError):
+                raise HTTPException(422, "Versione del progetto non valida.")
+        await run_in_threadpool(store.remove, project_id, revision)
+        return RedirectResponse("/projects", status_code=303)
 
     return router
