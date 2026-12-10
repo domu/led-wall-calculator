@@ -12,7 +12,6 @@
   <a href="?kind={{ kind }}&amp;segment={{ segment.id }}"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
   {% endfor %}
 </nav>
-<div class="layout wiring-layout wiring-editor-layout">
   <form method="post" class="card" id="wiring-editor">
     <h2>{{ segment_id or 'Nuovo circuito' }}</h2>
     <input type="hidden" name="token" value="{{ token }}">
@@ -89,18 +88,6 @@
     <button name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
     {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
   </form>
-  <section class="card" aria-labelledby="wall-map-title">
-    <h2 id="wall-map-title">Mappa cabinet</h2>
-    <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
-    <div class="wiring-map-scroll">
-      <div class="wiring-map" style="--cols: {{ columns }}">
-        {% for panel in panels %}
-        <button type="button" class="cabinet" data-cabinet="{{ panel.id }}" aria-pressed="false"{% if panel.id in occupied %} disabled{% endif %}>{{ panel.id }}</button>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-</div>
 {% include "wiring_free.html" %}
 <script id="wiring-data" type="application/json">{{ {
   "diagram": diagram, "kind": kind,

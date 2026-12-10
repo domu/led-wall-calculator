@@ -9,14 +9,31 @@
   <a href="/projects/{{ project.id }}/wiring/edit?kind=network"{% if kind == 'network' %} aria-current="page"{% endif %}>Rete dati</a>
   <a href="/projects/{{ project.id }}/wiring/edit?kind=power"{% if kind == 'power' %} aria-current="page"{% endif %}>Alimentazione</a>
 </nav>
-<section class="card wiring-overview-diagram" aria-labelledby="wall-diagram-title">
+<section class="card wiring-overview-diagram{% if kind %} wiring-overview-with-selector{% endif %}" aria-labelledby="wall-diagram-title">
   <h2 id="wall-diagram-title">Schema LED wall</h2>
-  <canvas id="wall-wiring-overview" width="640" height="360"
-          aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
-  <p class="diagram-legend">
-    <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
-    {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati · backup tratteggiato</span>{% endif %}
-    {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
-  </p>
+  <div class="wiring-diagram-and-selector">
+    <div class="wiring-diagram-preview">
+      <canvas id="wall-wiring-overview" width="640" height="360"
+              aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
+      <p class="diagram-legend">
+        <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
+        {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati · backup tratteggiato</span>{% endif %}
+        {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
+      </p>
+    </div>
+    {% if kind %}
+    <section class="wiring-cabinet-selector" aria-labelledby="wall-map-title">
+      <h2 id="wall-map-title">Mappa cabinet</h2>
+      <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
+      <div class="wiring-map-scroll">
+        <div class="wiring-map" style="--cols: {{ columns }}">
+          {% for panel in panels %}
+          <button type="button" class="cabinet" data-cabinet="{{ panel.id }}" aria-pressed="false"{% if panel.id in occupied %} disabled{% endif %}>{{ panel.id }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
 </section>
 {% endif %}
