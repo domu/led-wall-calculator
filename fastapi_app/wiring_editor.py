@@ -7,25 +7,15 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from wiring_plan import (
-    empty_wiring_plan,
     next_network_segment_id,
     next_power_segment_id,
     order_network_panels,
     validate_wiring_plan,
 )
 
-from .calculator import WallInput
-from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, network_colors, wall_geometry
+from .free_wiring import free_drawing_data
+from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, load_editor, network_colors
 from .wiring_report import build_wiring_report
-
-
-def load_editor(record):
-    geometry = wall_geometry(WallInput.model_validate(record["configuration"]))
-    saved = record["wiring"]
-    if saved and saved["geometry"] == geometry:
-        return geometry, saved["plan"], saved["settings"]
-    settings = saved["settings"] if saved else {"preset": "horizontal_snake_up", "cabinets_per_line": ""}
-    return geometry, empty_wiring_plan(), settings
 
 
 def coordinate_pair(x, y):
@@ -203,6 +193,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
                               if segment["id"] == segment_id), len(segments))
         return templates.TemplateResponse(request, "wiring_editor.html", {
             "project": record, "token": token, "kind": kind, "segment_id": segment_id,
+            "free_drawing": free_drawing_data(geometry, plan, data, kind),
             "segments": segments, "values": values, "controllers": CONTROLLERS,
             "sources": [point for point in plan["points"] if point["kind"] == "power"],
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],

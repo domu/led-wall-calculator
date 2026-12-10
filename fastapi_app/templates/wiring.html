@@ -34,18 +34,16 @@
     {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati · backup tratteggiato</span>{% endif %}
     {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
   </p>
-  <div class="action-row">
-    <a class="button-link" href="/projects/{{ project.id }}/wiring/edit?kind=network">Modifica rete dati</a>
-    <a class="button-link" href="/projects/{{ project.id }}/wiring/edit?kind=power">Modifica alimentazione</a>
-  </div>
   <script id="wall-diagram-data" type="application/json">{{ diagram|tojson }}</script>
   <script src="{{ url_for('static', path='wiring_overview.js').path }}?v={{ asset_versions['wiring_overview.js'] }}" type="module"></script>
 </section>
-<nav class="project-nav editor-nav wiring-tabs" aria-label="Sezioni del progetto LED wall">
-  <a href="#panoramica" id="wiring-tab-panoramica">Panoramica</a>
-  <a href="#matrice" id="wiring-tab-matrice">Matrice</a>
-  <a href="#rete" id="wiring-tab-rete">Riepilogo rete</a>
-  <a href="#potenza" id="wiring-tab-potenza">Riepilogo potenza</a>
+<nav class="project-nav editor-nav wiring-navigation" aria-label="Sezioni del progetto LED wall">
+  <div class="wiring-tabs" aria-label="Dati del progetto">
+    <a href="#panoramica" id="wiring-tab-panoramica">Panoramica</a>
+    <a href="#matrice" id="wiring-tab-matrice">Matrice</a>
+  </div>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=network">Editor rete dati</a>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=power">Editor alimentazione</a>
 </nav>
 <section class="card wiring-pane" id="panoramica">
   <h2>Panoramica</h2>
@@ -136,7 +134,6 @@
 </section>
 <section class="card wiring-pane" id="rete">
   <h2>Rete dati</h2>
-  <div class="action-row">{% if diagram.free is defined %}<a href="wiring/free?kind=network">Disegno libero rete</a>{% endif %}</div>
   {% if summary %}
   <p>{{ summary.network_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati · {{ capacity }} pixel per porta Ethernet</p>
   {% for warning in summary.warnings %}<p class="notice">{{ warning }}</p>{% endfor %}
@@ -160,7 +157,6 @@
 </section>
 <section class="card wiring-pane" id="potenza">
   <h2>Alimentazione</h2>
-  <div class="action-row">{% if diagram.free is defined %}<a href="wiring/free?kind=power">Disegno libero alimentazione</a>{% endif %}</div>
   {% if summary %}
   <p>{{ summary.power_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati</p>
     <p>Potenza massima dei cabinet <strong data-wall-watts>{% if summary.total_watts is not none %}{{ '%g'|format(summary.total_watts) }} W{% else %}—{% endif %}</strong></p>

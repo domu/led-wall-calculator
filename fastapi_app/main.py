@@ -158,6 +158,6 @@ def create_app(archive=None, username=None, password=None):
     app.include_router(wiring_router(workspaces, authorize, templates, commercial))
     app.include_router(project_router(projects, authorize, templates, commercial))
     app.include_router(editor_router(workspaces, authorize, templates, require_pdf))
-    app.include_router(free_wiring_router(workspaces, authorize, templates))
+    app.include_router(free_wiring_router(workspaces, authorize))
     app.include_router(users_router(accounts, require_admin, templates))
     return app

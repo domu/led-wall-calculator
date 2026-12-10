@@ -1,4 +1,5 @@
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -8,8 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from wiring_plan import validate_wiring_plan
 
 from .auth import PRIVATE, verify_form_token
-from .project_wiring import diagram_data
-from .wiring_editor import load_editor
+from .project_wiring import load_editor
 
 
 POINT_PREFIX = "Punto-libero-"
@@ -66,33 +66,37 @@ def replace_free_drawing(plan, kind, updated):
     return validate_wiring_plan({**plan, "points": points, "routes": routes})
 
 
-def free_wiring_router(workspaces, authorize, templates):
+def free_drawing_data(geometry, plan, diagram, kind):
+    return {
+        "columns": geometry[0], "rows": geometry[1],
+        "points": [{**point, "editable": is_free_point(point)}
+                   for point in plan["points"] if point["kind"] == kind],
+        "routes": [route for route in diagram["routes"] if route["kind"] == kind and is_free_route(route)],
+        "segments": [segment["id"] for segment in plan["network_segments"]] if kind == "network" else [],
+        "paths": diagram[f"{kind}_paths"], "kind": kind,
+        "pointPrefix": f"{POINT_PREFIX}{kind}-", "linkPrefix": f"{LINK_PREFIX}{kind}-",
+    }
+
+
+def editor_location(project_id, kind, segment=None):
+    query = {"kind": kind}
+    if segment:
+        query["segment"] = segment
+    return f"/projects/{project_id}/wiring/edit?{urlencode(query)}#disegno-libero"
+
+
+def free_wiring_router(workspaces, authorize):
     router = APIRouter(prefix="/projects")
 
     @router.get("/{project_id}/wiring/free")
     def drawing(request: Request, project_id: str, kind: Literal["network", "power"],
-                token: Annotated[str, Depends(authorize)]):
-        record = workspaces.get(project_id, request.state.user["id"])
-        try:
-            geometry, plan, _ = load_editor(record)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        diagram = diagram_data(geometry, plan)
-        points = [{**point, "editable": is_free_point(point)} for point in plan["points"] if point["kind"] == kind]
-        routes = [route for route in diagram["routes"] if route["kind"] == kind and is_free_route(route)]
-        data = {
-            "columns": geometry[0], "rows": geometry[1], "points": points, "routes": routes,
-            "segments": [segment["id"] for segment in plan["network_segments"]] if kind == "network" else [],
-            "paths": diagram["network_paths"] if kind == "network" else diagram["power_paths"],
-            "kind": kind, "pointPrefix": f"{POINT_PREFIX}{kind}-", "linkPrefix": f"{LINK_PREFIX}{kind}-",
-        }
-        return templates.TemplateResponse(request, "wiring_free.html", {
-            "project": record, "token": token, "kind": kind, "data": data,
-        }, headers=PRIVATE)
+                _: Annotated[str, Depends(authorize)]):
+        workspaces.get(project_id, request.state.user["id"])
+        return RedirectResponse(editor_location(project_id, kind), status_code=303, headers=PRIVATE)
 
     @router.post("/{project_id}/wiring/free")
     async def save(request: Request, project_id: str, kind: Literal["network", "power"],
-                   token: Annotated[str, Depends(authorize)]):
+                   token: Annotated[str, Depends(authorize)], segment: str | None = None):
         async with request.form() as form:
             verify_form_token(form.get("token", ""), token)
             revision = form.get("revision")
@@ -112,7 +116,8 @@ def free_wiring_router(workspaces, authorize, templates):
         await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings, "geometry": geometry, "plan": edited,
         })
-        tab = "rete" if kind == "network" else "potenza"
-        return RedirectResponse(f"/projects/{project_id}/wiring#{tab}", status_code=303)
+        active_segment = next((item["id"] for item in edited[f"{kind}_segments"]
+                               if item["id"] == segment), None)
+        return RedirectResponse(editor_location(project_id, kind, active_segment), status_code=303, headers=PRIVATE)
 
     return router

@@ -19,8 +19,10 @@ class FreeWiringTests(unittest.TestCase):
         with TestClient(create_app(archive, *auth)) as client:
             response = client.get("/projects/prepare?width=4&power=200", auth=auth)
             draft = response.url.path
-            self.assertIn("Disegno libero rete", response.text)
-            self.assertIn("Disegno libero alimentazione", response.text)
+            self.assertIn(f'href="{draft}/edit?kind=network">Editor rete dati', response.text)
+            self.assertIn(f'href="{draft}/edit?kind=power">Editor alimentazione', response.text)
+            self.assertNotIn("Riepilogo rete", response.text)
+            self.assertNotIn("Riepilogo potenza", response.text)
             self.assertIn("Stampa progetto (PDF)", response.text)
             pdf = client.get(draft + "/pdf", auth=auth)
             self.assertEqual(pdf.status_code, 200)
@@ -38,8 +40,13 @@ class FreeWiringTests(unittest.TestCase):
             token = None
             for index, kind in enumerate(("network", "power"), 1):
                 route = draft + "/free?kind=" + kind
-                editor = client.get(route, auth=auth)
+                editor_path = draft + "/edit"
+                editor = client.get(editor_path + "?kind=" + kind, auth=auth)
+                self.assertIn('id="wiring-editor"', editor.text)
+                self.assertIn('id="disegno-libero"', editor.text)
+                self.assertIn(f'action="{route}"', editor.text)
                 self.assertIn("Mappa LED wall", editor.text)
+                self.assertEqual(client.get(route, auth=auth).url.path, editor_path)
                 self.assertIn(f'"pointPrefix": "Punto-libero-{kind}-"', editor.text)
                 token = re.search(r'name="token" value="([^"]+)"', editor.text).group(1)
                 update = {
@@ -53,6 +60,7 @@ class FreeWiringTests(unittest.TestCase):
                 }
                 updated = client.post(route, auth=auth, data=update)
                 self.assertEqual(updated.status_code, 200)
+                self.assertEqual(updated.url.path, editor_path)
                 self.assertIn("Bozza non salvata", updated.text)
                 self.assertIn(f'"kind": "{kind}"', updated.text)
                 self.assertEqual(client.post(route, auth=auth, data=update).status_code, 409)

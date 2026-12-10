@@ -241,10 +241,13 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch(form.action, {method: "POST", body: new URLSearchParams(new FormData(form))});
     if (response.redirected) {
       const destination = new URL(response.url);
-      if (destination.pathname.endsWith("/wiring")) {
-        destination.hash = data.kind === "network" ? "rete" : "potenza";
+      if (destination.pathname.endsWith("/wiring/edit")) destination.hash = "disegno-libero";
+      if (destination.pathname === location.pathname && destination.search === location.search) {
+        history.replaceState(null, "", "#disegno-libero");
+        location.reload();
+      } else {
+        location.assign(destination);
       }
-      window.location.assign(destination);
     } else {
       const result = await response.json();
       report(typeof result.detail === "string" ? result.detail : "Impossibile salvare il disegno.");

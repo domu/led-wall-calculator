@@ -82,7 +82,7 @@ class ProjectTests(unittest.TestCase):
             token = re.search(r'name="token" value="([^"]+)"', draft.text).group(1)
             route = draft.url.path
             self.assertRegex(route, r"/projects/draft-[a-zA-Z0-9_-]{24}/wiring")
-            for tab in ("panoramica", "matrice", "rete", "potenza"):
+            for tab in ("panoramica", "matrice"):
                 self.assertIn(f'href="#{tab}"', draft.text)
             Accounts(self.archive.engine).create("altro", "seconda-password", "technician", False)
             self.assertEqual(client.get(route, auth=("altro", "seconda-password")).status_code, 404)

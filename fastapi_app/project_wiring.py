@@ -140,6 +140,15 @@ def network_colors(index):
     return {"M": main, "B": backup}
 
 
+def load_editor(record):
+    geometry = wall_geometry(WallInput.model_validate(record["configuration"]))
+    saved = record["wiring"]
+    if saved and saved["geometry"] == geometry:
+        return geometry, saved["plan"], saved["settings"]
+    settings = saved["settings"] if saved else {"preset": "horizontal_snake_up", "cabinets_per_line": ""}
+    return geometry, empty_wiring_plan(), settings
+
+
 def diagram_data(geometry, plan):
     nx, ny, width, height, _, _, _ = geometry
     layout = layout_for(geometry)

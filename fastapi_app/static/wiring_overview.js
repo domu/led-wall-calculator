@@ -16,27 +16,30 @@ const tabs = [...document.querySelectorAll(".wiring-tabs a")];
 const tabList = document.querySelector(".wiring-tabs");
 tabList.setAttribute("role", "tablist");
 
-function activate(tab, changeUrl = false) {
+const panes = [...document.querySelectorAll(".wiring-pane")];
+
+function activate(paneId, changeUrl = false) {
+  const activeTab = tabs.find((tab) => tab.hash === "#" + paneId);
   for (const link of tabs) {
-    const active = link === tab;
+    const active = link === activeTab;
     const pane = document.getElementById(link.hash.slice(1));
     link.setAttribute("role", "tab");
     link.setAttribute("aria-selected", String(active));
     link.setAttribute("aria-controls", pane.id);
-    link.tabIndex = active ? 0 : -1;
+    link.tabIndex = link === (activeTab || tabs[0]) ? 0 : -1;
     pane.setAttribute("role", "tabpanel");
     pane.setAttribute("aria-labelledby", link.id);
-    pane.hidden = !active;
   }
-  if (changeUrl && tab.hash !== location.hash) {
-    history.replaceState(null, "", tab.hash);
+  for (const pane of panes) pane.hidden = pane.id !== paneId;
+  if (changeUrl && "#" + paneId !== location.hash) {
+    history.replaceState(null, "", "#" + paneId);
   }
 }
 
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener("click", (event) => {
     event.preventDefault();
-    activate(tab, true);
+    activate(tab.hash.slice(1), true);
   });
   tab.addEventListener("keydown", (event) => {
     const options = {ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
@@ -44,12 +47,13 @@ for (const [index, tab] of tabs.entries()) {
     if (!(event.key in options)) return;
     event.preventDefault();
     const next = tabs[options[event.key]];
-    activate(next, true);
+    activate(next.hash.slice(1), true);
     next.focus();
   });
 }
 function activateFromUrl() {
-  activate(tabs.find((tab) => tab.hash === location.hash) || tabs[0]);
+  const pane = panes.find((section) => "#" + section.id === location.hash);
+  activate(pane?.id || tabs[0].hash.slice(1));
 }
 activateFromUrl();
 window.addEventListener("hashchange", activateFromUrl);

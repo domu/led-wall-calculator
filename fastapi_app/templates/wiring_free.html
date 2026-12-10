@@ -1,14 +1,5 @@
-{% extends "base.html" %}
-{% block title %}Disegno libero · LED Wall Calculator{% endblock %}
-{% block content %}
-<div class="action-row">
-  <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Torna al cablaggio</a>
-  {% if can_export_pdf %}
-  <a class="button-link" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto (PDF)</a>
-  {% endif %}
-</div>
-<h1>Disegno libero {{ 'rete' if kind == 'network' else 'alimentazione' }}</h1>
-<p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+<section id="disegno-libero" aria-labelledby="disegno-libero-title">
+  <h2 id="disegno-libero-title">Disegno libero {{ 'rete' if kind == 'network' else 'alimentazione' }}</h2>
 <div class="layout free-layout">
   <section class="card free-map">
     <h2>Mappa LED wall</h2>
@@ -16,7 +7,8 @@
     <p class="muted">Tocca la mappa per posizionare un punto o una tappa. Le coordinate partono dall’angolo in alto a sinistra.</p>
     <p id="free-status" role="status" class="muted"></p>
   </section>
-  <form method="post" class="card free-form" id="free-form">
+  <form method="post" class="card free-form" id="free-form"
+        action="/projects/{{ project.id }}/wiring/free?kind={{ kind }}{% if segment_id %}&amp;segment={{ segment_id|urlencode }}{% endif %}">
     <input type="hidden" name="token" value="{{ token }}">
     <input type="hidden" name="revision" value="{{ project.revision }}">
     <input type="hidden" name="drawing">
@@ -44,11 +36,11 @@
         <label>Punto iniziale<select id="free-start"></select></label>
         <label>Punto finale<select id="free-end"></select></label>
       </div>
-      {% if kind == 'network' and data.segments %}
+      {% if kind == 'network' and free_drawing.segments %}
       <label>Segmento associato
         <select id="free-segment">
           <option value="">Collegamento indipendente</option>
-          {% for segment in data.segments %}<option value="{{ segment }}">{{ segment }}</option>{% endfor %}
+          {% for segment in free_drawing.segments %}<option value="{{ segment }}">{{ segment }}</option>{% endfor %}
         </select>
       </label>
       {% endif %}
@@ -67,6 +59,6 @@
     <noscript><p>Attiva JavaScript per utilizzare il disegno libero.</p></noscript>
   </form>
 </div>
-<script id="free-data" type="application/json">{{ data|tojson }}</script>
+<script id="free-data" type="application/json">{{ free_drawing|tojson }}</script>
 <script type="module" src="{{ url_for('static', path='wiring_free.js').path }}?v={{ asset_versions['wiring_free.js'] }}"></script>
-{% endblock %}
+</section>
