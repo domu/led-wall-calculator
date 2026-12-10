@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Editor cablaggio · LED Wall Calculator{% endblock %}
 {% block content %}
+{% include "wiring_project_header.html" %}
 <div class="action-row">
   <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Riepilogo {{ "rete" if kind == "network" else "potenza" }}</a>
 </div>
-<h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
-<p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+<h2>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h2>
 <nav class="project-nav editor-nav" aria-label="Circuiti">
   <a href="?kind={{ kind }}">Nuovo circuito</a>
   {% for segment in segments %}
@@ -90,8 +90,7 @@
     {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
   </form>
   <section class="card" aria-labelledby="wall-map-title">
-    <h2 id="wall-map-title">Schema LED wall e mappa cabinet</h2>
-    <canvas id="wiring-preview" width="640" height="360" aria-label="Anteprima dei percorsi di cablaggio"></canvas>
+    <h2 id="wall-map-title">Mappa cabinet</h2>
     <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
     <div class="wiring-map-scroll">
       <div class="wiring-map" style="--cols: {{ columns }}">
@@ -104,7 +103,7 @@
 </div>
 {% include "wiring_free.html" %}
 <script id="wiring-data" type="application/json">{{ {
-  "columns": columns, "rows": rows, "kind": kind, "paths": paths,
+  "diagram": diagram, "kind": kind,
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
   "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors,
   "cabinetPixels": cabinet_pixels, "ethernetCapacity": ethernet_capacity,

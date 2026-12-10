@@ -15,7 +15,7 @@ from wiring_plan import (
 )
 
 from .free_wiring import free_drawing_data
-from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, load_editor, network_colors
+from .project_wiring import CONTROLLERS, PRESETS, diagram_data, diagram_preview, layout_for, load_editor, network_colors
 from .wiring_report import build_wiring_report
 
 
@@ -197,10 +197,6 @@ def editor_router(workspaces, authorize, templates, require_pdf):
                     )
         data = diagram_data(geometry, plan)
         occupied = {panel for segment in segments if segment["id"] != segment_id for panel in segment["panel_ids"]}
-        if kind == "power":
-            paths = data["power_paths"]
-        else:
-            paths = data["network_paths"]
         segment_index = next((index for index, segment in enumerate(segments)
                               if segment["id"] == segment_id), len(segments))
         return templates.TemplateResponse(request, "wiring_editor.html", {
@@ -209,7 +205,8 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             "segments": segments, "values": values, "controllers": CONTROLLERS,
             "sources": [point for point in plan["points"] if point["kind"] == "power"],
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],
-            "panels": data["panels"], "occupied": occupied, "paths": paths, "network_colors": network_colors(segment_index),
+            "panels": data["panels"], "occupied": occupied, "diagram": diagram_preview(geometry, data),
+            "network_colors": network_colors(segment_index),
             "cabinet_pixels": geometry[4] * geometry[5], "ethernet_capacity": ETHERNET_PORT_PIXEL_CAPACITY,
             "cabinet_watts": geometry[6],
         }, status_code=status, headers=private)

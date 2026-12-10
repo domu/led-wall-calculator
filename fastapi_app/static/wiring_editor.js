@@ -1,10 +1,12 @@
-import {diagramPosition, paintGrid, paintNetworkPath, paintPath} from "./wiring_diagram.js?v=network-colors";
+import {diagramPaths, diagramPosition, paintGrid, paintWiringPaths} from "./wiring_diagram.js?v=shared-project";
 
 const form = document.querySelector("#wiring-editor");
 const data = JSON.parse(document.querySelector("#wiring-data").textContent);
 const cabinetButtons = [...document.querySelectorAll("[data-cabinet]")];
-const canvas = document.querySelector("#wiring-preview");
+const canvas = document.querySelector("#wall-wiring-overview");
 const ctx = canvas.getContext("2d");
+const {columns, rows} = data.diagram;
+const paths = diagramPaths(data.diagram, data.kind, data.selected);
 
 const availableCabinets = new Set(cabinetButtons.filter((button) => !button.disabled)
   .map((button) => button.dataset.cabinet));
@@ -42,15 +44,11 @@ function updateSelection() {
   for (const button of cabinetButtons) {
     button.setAttribute("aria-pressed", selected.has(button.dataset.cabinet));
   }
-  paintGrid(ctx, data.columns, data.rows);
-  for (const path of data.paths) {
-    if (path.segment_id === data.selected) continue;
-    if (data.kind === "network") paintNetworkPath(ctx, path);
-    else paintPath(ctx, path.points, "#a9c1c2");
-  }
+  paintGrid(ctx, columns, rows);
+  const preview = [];
   const points = [...selected].map((id) => {
     const match = /^P(\d+)-(\d+)$/.exec(id);
-    return match && {x: (Number(match[2]) - .5) / data.columns, y: (Number(match[1]) - .5) / data.rows};
+    return match && {x: (Number(match[2]) - .5) / columns, y: (Number(match[1]) - .5) / rows};
   }).filter(Boolean);
 
   const numeric = (value) => Number(value.trim().replace(",", "."));
@@ -65,15 +63,16 @@ function updateSelection() {
     || (x && y ? {x: numeric(x) / 100, y: numeric(y) / 100} : null);
   const draft = source ? [source, ...stops, ...points] : [...stops, ...points];
   if (data.kind === "power") {
-    paintPath(ctx, draft, "#ff9d89");
+    preview.push({points: draft, color: "#ff9d89", dashed: true});
   } else {
     if (form.elements.main.value || !form.elements.backup.value) {
-      paintNetworkPath(ctx, {points: draft, role: "M", color: data.networkColors.M});
+      preview.push({points: draft, color: data.networkColors.M});
     }
     if (form.elements.backup.value) {
-      paintNetworkPath(ctx, {points: points.slice().reverse(), role: "B", color: data.networkColors.B});
+      preview.push({points: points.slice().reverse(), color: data.networkColors.B, dashed: true});
     }
   }
+  paintWiringPaths(ctx, [...paths, ...preview]);
 }
 
 for (const button of cabinetButtons) {
@@ -89,7 +88,7 @@ form.elements.limit_watts?.addEventListener("input", updateSelection);
 
 if (data.kind === "network") {
   const selects = [...form.querySelectorAll("[data-port]")];
-  const occupied = new Set(data.paths.filter((path) => path.segment_id !== data.selected)
+  const occupied = new Set(data.diagram.network.filter((path) => path.segment_id !== data.selected)
     .flatMap((path) => {
       const match = /^(ETH|OPT) (\d+)$/.exec(path.port_label);
       return match ? [(match[1] === "ETH" ? "ethernet:" : "optical:") + match[2]] : [];
@@ -130,6 +129,7 @@ waypointTool.addEventListener("click", () => {
   waypointTool.setAttribute("aria-pressed", active);
   waypointTool.textContent = active ? "Termina aggiunta tappe" : "Aggiungi tappe dalla mappa";
   canvas.classList.toggle("placing-waypoints", active);
+  if (active) canvas.scrollIntoView({block: "nearest"});
 });
 canvas.addEventListener("click", (event) => {
   if (waypointTool.getAttribute("aria-pressed") !== "true") return;

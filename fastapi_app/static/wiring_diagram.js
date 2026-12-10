@@ -83,6 +83,19 @@ export function paintNetworkPath(ctx, path) {
   paintPath(ctx, path.points, path.color, backup, backup ? 5 : 0);
 }
 
+export function diagramPaths(diagram, kind, segmentId) {
+  const otherCircuits = (paths, type) => paths.filter(
+    (path) => !segmentId || kind !== type || path.segment_id !== segmentId,
+  );
+  return [
+    ...otherCircuits(diagram.network, "network").map((path) => ({...path, dashed: path.role === "B"})),
+    ...otherCircuits(diagram.power, "power").map((path) => ({...path, color: "#ff9d89", dashed: true})),
+    ...diagram.free.map((path) => ({
+      ...path, color: path.kind === "network" ? "#57cfff" : "#ff9d89", dashed: path.kind === "power",
+    })),
+  ];
+}
+
 // Group collinear spans by direction and distance from the origin. Offsetting
 // each span separately also handles paths that share only part of a run.
 export function paintWiringPaths(ctx, paths) {

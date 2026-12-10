@@ -1,0 +1,22 @@
+<header class="wiring-project-heading">
+  <h1 id="progetto-led-wall">Progetto LED wall</h1>
+  <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+</header>
+{% if diagram %}
+<nav class="project-nav editor-nav wiring-navigation" aria-label="Sezioni del progetto LED wall">
+  <a href="{{ '/projects/' ~ project.id ~ '/wiring' if kind else '#panoramica' }}" id="wiring-tab-panoramica">Panoramica</a>
+  <a href="{{ '/projects/' ~ project.id ~ '/wiring?view=matrice' if kind else '#matrice' }}" id="wiring-tab-matrice">Matrice</a>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=network"{% if kind == 'network' %} aria-current="page"{% endif %}>Rete dati</a>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=power"{% if kind == 'power' %} aria-current="page"{% endif %}>Alimentazione</a>
+</nav>
+<section class="card wiring-overview-diagram" aria-labelledby="wall-diagram-title">
+  <h2 id="wall-diagram-title">Schema LED wall</h2>
+  <canvas id="wall-wiring-overview" width="640" height="360"
+          aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
+  <p class="diagram-legend">
+    <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
+    {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati · backup tratteggiato</span>{% endif %}
+    {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
+  </p>
+</section>
+{% endif %}

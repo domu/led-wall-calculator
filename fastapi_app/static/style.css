@@ -142,9 +142,12 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .user-row h3 { margin: 0 0 .45rem; }
 .account-options { margin-top: .45rem; }
 .account-options .inline { margin: 0; }
-.wiring-tabs { display: flex; flex-wrap: wrap; gap: .45rem; }
-.wiring-navigation { border-bottom: 1px solid var(--line); padding-bottom: .45rem; }
-.wiring-tabs a[aria-selected="true"] { color: white; border-color: #076451; background: #076451; }
+.wiring-navigation {
+  position: sticky; top: 0; z-index: 2; background: #edf2ef;
+  border-bottom: 1px solid var(--line); padding: .5rem 0; gap: .45rem;
+}
+.wiring-navigation a[aria-current] { color: white; border-color: var(--accent); background: var(--accent); }
+.wiring-pane, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
 .wiring-pane[hidden], #select-controller[hidden] { display: none; }
 .matrix-actions { margin-top: .8rem; }
 .free-drawing-menu summary {

@@ -189,6 +189,13 @@ def diagram_data(geometry, plan):
             "network_paths": network_paths, "power_paths": power_paths}
 
 
+def diagram_preview(geometry, data):
+    return {
+        "columns": geometry[0], "rows": geometry[1],
+        "network": data["network_paths"], "power": data["power_paths"], "free": data["free_paths"],
+    }
+
+
 def wiring_router(workspaces, authorize, templates, commercial):
     router = APIRouter(prefix="/projects")
 
@@ -209,11 +216,7 @@ def wiring_router(workspaces, authorize, templates, commercial):
         diagram = None
         if geometry:
             data = diagram_data(geometry, summary["plan"] if summary else empty_wiring_plan())
-            diagram = {
-                "columns": geometry[0], "rows": geometry[1],
-                "network": data["network_paths"], "power": data["power_paths"],
-                "free": data["free_paths"],
-            }
+            diagram = diagram_preview(geometry, data)
         return templates.TemplateResponse(request, "wiring.html", {
             "project": record, "token": token, "values": values, "summary": summary,
             "controllers": CONTROLLERS, "presets": PRESETS, "capacity": ETHERNET_PORT_PIXEL_CAPACITY,

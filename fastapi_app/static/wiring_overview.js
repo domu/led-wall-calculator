@@ -1,62 +1,37 @@
-import {paintGrid, paintWiringPaths} from "./wiring_diagram.js?v=separate-paths";
+import {diagramPaths, paintGrid, paintWiringPaths} from "./wiring_diagram.js?v=shared-project";
 
 const canvas = document.querySelector("#wall-wiring-overview");
 const data = JSON.parse(document.querySelector("#wall-diagram-data").textContent);
 const ctx = canvas.getContext("2d");
 paintGrid(ctx, data.columns, data.rows);
-paintWiringPaths(ctx, [
-  ...data.network.map((path) => ({...path, dashed: path.role === "B"})),
-  ...data.power.map((path) => ({...path, color: "#ff9d89", dashed: true})),
-  ...(data.free || []).map((path) => ({
-    ...path, color: path.kind === "network" ? "#57cfff" : "#ff9d89", dashed: path.kind === "power",
-  })),
-]);
+paintWiringPaths(ctx, diagramPaths(data));
 
-const tabs = [...document.querySelectorAll(".wiring-tabs a")];
-const tabList = document.querySelector(".wiring-tabs");
-tabList.setAttribute("role", "tablist");
-
+const links = [...document.querySelectorAll('.wiring-navigation a[href^="#"]')];
 const panes = [...document.querySelectorAll(".wiring-pane")];
 
-function activate(paneId, changeUrl = false) {
-  const activeTab = tabs.find((tab) => tab.hash === "#" + paneId);
-  for (const link of tabs) {
-    const active = link === activeTab;
-    const pane = document.getElementById(link.hash.slice(1));
-    link.setAttribute("role", "tab");
-    link.setAttribute("aria-selected", String(active));
-    link.setAttribute("aria-controls", pane.id);
-    link.tabIndex = link === (activeTab || tabs[0]) ? 0 : -1;
-    pane.setAttribute("role", "tabpanel");
-    pane.setAttribute("aria-labelledby", link.id);
+function activate(paneId) {
+  for (const link of links) {
+    if (link.hash === "#" + paneId) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
   }
   for (const pane of panes) pane.hidden = pane.id !== paneId;
-  if (changeUrl && "#" + paneId !== location.hash) {
-    history.replaceState(null, "", "#" + paneId);
-  }
 }
 
-for (const [index, tab] of tabs.entries()) {
-  tab.addEventListener("click", (event) => {
+for (const link of links) {
+  link.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    activate(tab.hash.slice(1), true);
-  });
-  tab.addEventListener("keydown", (event) => {
-    const options = {ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
-                     Home: 0, End: tabs.length - 1};
-    if (!(event.key in options)) return;
-    event.preventDefault();
-    const next = tabs[options[event.key]];
-    activate(next.hash.slice(1), true);
-    next.focus();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    activate(link.hash.slice(1));
   });
 }
 function activateFromUrl() {
-  const pane = panes.find((section) => "#" + section.id === location.hash);
-  activate(pane?.id || tabs[0].hash.slice(1));
+  const view = location.hash.slice(1) || new URLSearchParams(location.search).get("view");
+  activate(panes.some((pane) => pane.id === view) ? view : "panoramica");
 }
 activateFromUrl();
 window.addEventListener("hashchange", activateFromUrl);
+window.addEventListener("popstate", activateFromUrl);
 
 const cabinetDialog = document.querySelector("#cabinet-list-dialog");
 const cabinetContent = document.querySelector("#cabinet-list-content");
