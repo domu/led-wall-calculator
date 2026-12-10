@@ -131,3 +131,11 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 
 .calculator-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: 1rem; }
 .calculator-actions button { min-height: 44px; margin: 0; width: 100%; }
+.top nav .user-indicator { gap: .25rem; }
+.top .logout-form button {
+  min-height: 36px; margin: 0; padding: .36rem .68rem;
+  background: #edf5f0; color: #075646; font-weight: 650;
+}
+.profile-details dt { margin-top: .75rem; }
+.profile-details dt:first-child { margin-top: 0; }
+@media (max-width: 520px) { .top .logout-form button { min-height: 44px; } }

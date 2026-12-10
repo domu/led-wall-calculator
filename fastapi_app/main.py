@@ -68,7 +68,7 @@ def create_app(archive=None, username=None, password=None):
             "values": {**WallInput().model_dump(), **values}, "result": result, "error": error, "products": PUBLIC_PRODUCTS,
             "maintenance_options": MAINTENANCE, "project": project,
             "calculated_at": datetime.now(timezone.utc).isoformat(timespec="seconds") if result else None,
-        }, status_code=status, headers={"Cache-Control": "no-store"} if project is not None else None)
+        }, status_code=status, headers={"Cache-Control": "no-store"})
 
     @app.get("/healthz")
     def health():

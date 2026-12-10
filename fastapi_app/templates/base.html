@@ -13,7 +13,13 @@
     <a href="/projects">Progetti</a>
     <a href="/panels">Archivio pannelli</a>
     {% if active_user %}
-    <span class="user-indicator">Utente <strong>{{ active_user }}</strong></span>
+    <a class="user-indicator" href="/profile"{% if request.url.path == "/profile" %} aria-current="page"{% endif %}>Profilo · Utente <strong>{{ active_user }}</strong></a>
+    {% if logout_token %}
+    <form method="post" action="/logout" class="logout-form">
+      <input type="hidden" name="token" value="{{ logout_token }}">
+      <button>Esci</button>
+    </form>
+    {% endif %}
     {% elif request.url.path != '/login' %}
     <a href="/login">Accedi</a>
     {% endif %}

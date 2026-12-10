@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Profilo utente · LED Wall Calculator{% endblock %}
+{% block content %}
+<section class="login-panel">
+  <h1>Profilo utente</h1>
+  <div class="card">
+    <dl class="profile-details">
+      <dt>Nome utente</dt><dd>{{ account_name }}</dd>
+      <dt>Tipo di account</dt><dd>Account locale LED Wall</dd>
+    </dl>
+    <a class="button-link" href="/projects">Vai ai progetti</a>
+  </div>
+</section>
+{% endblock %}
