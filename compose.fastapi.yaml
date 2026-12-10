@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile.fastapi
       target: app
+      args:
+        LED_WALL_GIT_VERSION: ${LED_WALL_GIT_VERSION:-}
     image: led-wall-calculator:fastapi-preview
     ports:
       - "127.0.0.1:${LED_WALL_PORT:-8000}:8000"

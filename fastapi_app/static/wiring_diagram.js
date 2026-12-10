@@ -29,20 +29,29 @@ export function paintGrid(ctx, columns, rows) {
   ctx.stroke();
 }
 
-export function paintPath(ctx, points, color, dashed = false) {
+export function paintPath(ctx, points, color, dashed = false, offset = 0) {
   if (!points.length) return;
-  const screen = (point) => [frame.left + point.x * frame.width, frame.top + point.y * frame.height];
+  const screen = points.map((point) => [
+    frame.left + point.x * frame.width, frame.top + point.y * frame.height,
+  ]);
+  const shifted = screen.map(([x, y], index) => {
+    const [beforeX, beforeY] = screen[Math.max(0, index - 1)];
+    const [afterX, afterY] = screen[Math.min(screen.length - 1, index + 1)];
+    const dx = afterX - beforeX;
+    const dy = afterY - beforeY;
+    const length = Math.hypot(dx, dy) || 1;
+    return [x - offset * dy / length, y + offset * dx / length];
+  });
   ctx.beginPath();
   ctx.setLineDash(dashed ? [8, 4] : []);
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 3;
-  points.forEach((point, index) => {
-    const [x, y] = screen(point);
+  shifted.forEach(([x, y], index) => {
     if (index) ctx.lineTo(x, y);
     else ctx.moveTo(x, y);
   });
   ctx.stroke();
-  const [x, y] = screen(points[0]);
+  const [x, y] = shifted[0];
   ctx.beginPath();
   ctx.arc(x, y, 4, 0, Math.PI * 2);
   ctx.fill();
@@ -59,4 +68,9 @@ export function paintPoint(ctx, point, color, label) {
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillText(label, x + 7, y - 6);
   }
+}
+
+export function paintNetworkPath(ctx, path) {
+  const backup = path.role === "B";
+  paintPath(ctx, path.points, path.color, backup, backup ? 5 : 0);
 }

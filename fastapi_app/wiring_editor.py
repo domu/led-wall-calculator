@@ -15,7 +15,7 @@ from wiring_plan import (
 )
 
 from .calculator import WallInput
-from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, wall_geometry
+from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, network_colors, wall_geometry
 from .wiring_report import build_wiring_report
 
 
@@ -199,12 +199,14 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             paths = data["power_paths"]
         else:
             paths = data["network_paths"]
+        segment_index = next((index for index, segment in enumerate(segments)
+                              if segment["id"] == segment_id), len(segments))
         return templates.TemplateResponse(request, "wiring_editor.html", {
             "project": record, "token": token, "kind": kind, "segment_id": segment_id,
             "segments": segments, "values": values, "controllers": CONTROLLERS,
             "sources": [point for point in plan["points"] if point["kind"] == "power"],
             "presets": PRESETS, "error": error, "columns": geometry[0], "rows": geometry[1],
-            "panels": data["panels"], "occupied": occupied, "paths": paths,
+            "panels": data["panels"], "occupied": occupied, "paths": paths, "network_colors": network_colors(segment_index),
         }, status_code=status, headers=private)
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)

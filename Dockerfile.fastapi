@@ -2,6 +2,8 @@ FROM python:3.11-slim AS app
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
+ARG LED_WALL_GIT_VERSION
+ENV LED_WALL_GIT_VERSION=${LED_WALL_GIT_VERSION}
 COPY fastapi_app/requirements.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt && pip check \
     && useradd --create-home --uid 10001 ledwall \

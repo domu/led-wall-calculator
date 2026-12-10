@@ -31,7 +31,7 @@
           aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
   <p class="diagram-legend">
     <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
-    {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
+    {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati · backup tratteggiato</span>{% endif %}
     {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
   </p>
   <script id="wall-diagram-data" type="application/json">{{ diagram|tojson }}</script>

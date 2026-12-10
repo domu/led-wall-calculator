@@ -1,4 +1,4 @@
-import {diagramPosition, paintGrid, paintPath, paintPoint} from "./wiring_diagram.js?v=free-drawing";
+import {diagramPosition, paintGrid, paintNetworkPath, paintPath, paintPoint} from "./wiring_diagram.js?v=network-colors";
 
 const data = JSON.parse(document.querySelector("#free-data").textContent);
 const canvas = document.querySelector("#free-map");
@@ -77,7 +77,8 @@ function pointsFor(route) {
 function paint() {
   paintGrid(ctx, data.columns, data.rows);
   for (const path of data.paths) {
-    paintPath(ctx, path.points, "#76989a", path.role === "B");
+    if (data.kind === "network") paintNetworkPath(ctx, path);
+    else paintPath(ctx, path.points, "#76989a");
   }
   for (const route of routes) {
     if (route.id !== elements.route.value) paintPath(ctx, pointsFor(route), color, data.kind === "power");

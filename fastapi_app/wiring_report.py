@@ -64,7 +64,7 @@ def build_wiring_report(record, geometry, plan):
                 f"Segmenti: {len(summary['network'])}",
                 f"Collegamenti liberi: {sum(route['kind'] == 'network' for route in plan['routes'] if not route['id'].startswith('tratta-'))}",
                 f"Copertura: {summary['network_covered']} / {nx * ny} cabinet",
-                "Blu continuo: Main · blu tratteggiato: Backup"),
+                "Linea continua: principale · stesso colore attenuato e tratteggiato: backup"),
         section("Porte matrice · M principale / B backup", *(port_rows or ["Nessuna matrice selezionata"])),
     ]
 

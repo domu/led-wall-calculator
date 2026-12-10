@@ -173,7 +173,7 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .overview-power-form { margin-top: .8rem; }
 
 .copyright {
-  display: flex; justify-content: flex-end; justify-content: safe flex-end;
+  display: flex; justify-content: flex-start;
   gap: clamp(.3rem, 1.15vw, 1.2rem); align-items: baseline;
   padding: .8rem 1rem 1.4rem; overflow-x: auto; white-space: nowrap; color: #435d56;
 }

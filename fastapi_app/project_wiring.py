@@ -125,6 +125,21 @@ def summarize_wiring(geometry, plan, *, layout=None):
     }
 
 
+NETWORK_COLORS = (
+    ("#38bdf8", "#84a9bb"),
+    ("#4ade80", "#86aa93"),
+    ("#ffb84d", "#c1a477"),
+    ("#c084fc", "#a68dbc"),
+    ("#f472b6", "#bc8ca5"),
+    ("#2dd4bf", "#7cacaa"),
+)
+
+
+def network_colors(index):
+    main, backup = NETWORK_COLORS[index % len(NETWORK_COLORS)]
+    return {"M": main, "B": backup}
+
+
 def diagram_data(geometry, plan):
     nx, ny, width, height, _, _, _ = geometry
     layout = layout_for(geometry)
@@ -138,13 +153,14 @@ def diagram_data(geometry, plan):
         return [sources[route["start_point_id"]], *route["waypoints"]] if route else default
 
     network_paths = []
-    for segment in plan["network_segments"]:
+    for index, segment in enumerate(plan["network_segments"]):
         points = [centers[panel] for panel in segment["panel_ids"]]
         assignments = [port for port in plan["port_assignments"] if port["segment_id"] == segment["id"]]
         for port in assignments or [{"role": "M"}]:
             port_kind = "OPT" if port.get("port_type") == "optical" else "ETH"
             network_paths.append({
                 "segment_id": segment["id"], "role": port["role"],
+                "color": network_colors(index)[port["role"]],
                 "port_label": f"{port_kind} {port['port']}" if "port" in port else "",
                 "points": list(reversed(points)) if port["role"] == "B" else [*feed("network", segment["id"], []), *points],
             })

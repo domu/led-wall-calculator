@@ -30,7 +30,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="copyright">
-    <small>© 2026 Davide Pedretti Biagioni - versione sviluppo git</small>
+    <small>© 2026 Davide Pedretti Biagioni{% if development_version %} - versione sviluppo {{ development_version }}{% endif %}</small>
     <small>davide.pedrettibiagioni@gmail.com</small>
     <small>+39 340 919 1257</small>
   </footer>

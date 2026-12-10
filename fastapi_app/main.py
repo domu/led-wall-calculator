@@ -67,6 +67,7 @@ def create_app(archive=None, username=None, password=None):
         for name in ("style.css", "calculator.js", "wiring_overview.js", "wiring_free.js", "wiring_editor.js")
     }
     templates.env.globals["asset_versions"] = asset_versions
+    templates.env.globals["development_version"] = os.getenv("LED_WALL_GIT_VERSION", "")
     authorize, require_admin, require_pdf = configure_access(app, templates, accounts)
 
     def commercial(request, values, result=None, error=None, status=200, project=None):

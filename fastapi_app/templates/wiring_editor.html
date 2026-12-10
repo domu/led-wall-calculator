@@ -83,7 +83,7 @@
 <script id="wiring-data" type="application/json">{{ {
   "columns": columns, "rows": rows, "kind": kind, "paths": paths,
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
-  "backup": values.backup|default(""), "sources": sources
+  "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors
 }|tojson }}</script>
 <script src="{{ url_for('static', path='wiring_editor.js').path }}?v={{ asset_versions.get('wiring_editor.js', '') }}" type="module"></script>
 {% endblock %}

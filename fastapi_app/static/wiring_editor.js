@@ -1,4 +1,4 @@
-import {diagramPosition, paintGrid, paintPath} from "./wiring_diagram.js";
+import {diagramPosition, paintGrid, paintNetworkPath, paintPath} from "./wiring_diagram.js?v=network-colors";
 
 const form = document.querySelector("#wiring-editor");
 const data = JSON.parse(document.querySelector("#wiring-data").textContent);
@@ -18,7 +18,9 @@ function updateSelection() {
   }
   paintGrid(ctx, data.columns, data.rows);
   for (const path of data.paths) {
-    if (path.segment_id !== data.selected) paintPath(ctx, path.points, "#a9c1c2", path.role === "B");
+    if (path.segment_id === data.selected) continue;
+    if (data.kind === "network") paintNetworkPath(ctx, path);
+    else paintPath(ctx, path.points, "#a9c1c2");
   }
   const points = ids.map((id) => {
     const match = /^P(\d+)-(\d+)$/.exec(id);
@@ -36,7 +38,16 @@ function updateSelection() {
   const source = data.sources.find((point) => point.id === form.elements.source?.value)
     || (x && y ? {x: numeric(x) / 100, y: numeric(y) / 100} : null);
   const draft = source ? [source, ...stops, ...points] : [...stops, ...points];
-  paintPath(ctx, draft, data.kind === "network" ? "#57cfff" : "#ff9d89");
+  if (data.kind === "power") {
+    paintPath(ctx, draft, "#ff9d89");
+  } else {
+    if (form.elements.main.value || !form.elements.backup.value) {
+      paintNetworkPath(ctx, {points: draft, role: "M", color: data.networkColors.M});
+    }
+    if (form.elements.backup.value) {
+      paintNetworkPath(ctx, {points: points.slice().reverse(), role: "B", color: data.networkColors.B});
+    }
+  }
 }
 
 for (const button of cabinetButtons) {
@@ -77,8 +88,10 @@ if (data.kind === "network") {
     }
   }
 
-  form.elements.controller.addEventListener("change", () => loadPorts(false));
-  for (const select of selects) select.addEventListener("change", () => loadPorts(false));
+  for (const select of [form.elements.controller, ...selects]) select.addEventListener("change", () => {
+    loadPorts(false);
+    updateSelection();
+  });
   loadPorts(true);
 }
 

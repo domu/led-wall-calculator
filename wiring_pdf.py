@@ -213,9 +213,7 @@ def _build_pdf(
                 )
                 for point in network_path["points"]
             ]
-            offset = 1.4 if len(paths) > 1 and network_path["role"] == "B" else (
-                -1.4 if len(paths) > 1 else 0
-            )
+            offset = 2.8 if len(paths) > 1 and network_path["role"] == "B" else 0
             shifted_points = []
             for index, (x, y) in enumerate(path_points):
                 previous = path_points[max(0, index - 1)]
@@ -235,7 +233,7 @@ def _build_pdf(
             _draw_polyline(
                 pdf,
                 shifted_points,
-                colors.HexColor("#38bdf8"),
+                colors.HexColor(network_path.get("color", "#38bdf8")),
                 origin_x,
                 origin_y,
                 wall_width,
@@ -363,7 +361,7 @@ def _build_pdf(
     legend = [
         ("Corrente", "#dc2626", True),
         ("Rete Main", "#38bdf8", False),
-        ("Rete Backup", "#38bdf8", True),
+        ("Rete Backup", "#84a9bb", True),
         ("Punti rete", "#38bdf8", False),
     ]
     if include_cabling:
@@ -601,11 +599,7 @@ def build_project_pdf(
                         )
                         for point in network_path["points"]
                     ]
-                    offset = (
-                        1.4
-                        if len(paths) > 1 and network_path["role"] == "B"
-                        else (-1.4 if len(paths) > 1 else 0)
-                    )
+                    offset = 2.8 if len(paths) > 1 and network_path["role"] == "B" else 0
                     shifted_points = []
                     for index, (x, y) in enumerate(path_points):
                         previous = path_points[max(0, index - 1)]
@@ -625,7 +619,7 @@ def build_project_pdf(
                     _draw_polyline(
                         pdf,
                         shifted_points,
-                        colors.HexColor("#38bdf8"),
+                        colors.HexColor(network_path.get("color", "#38bdf8")),
                         origin_x,
                         origin_y,
                         wall_width,
@@ -786,7 +780,7 @@ def build_project_pdf(
                 legend.extend(
                     [
                         ("Rete Main", "#38bdf8", False),
-                        ("Rete Backup", "#38bdf8", True),
+                        ("Rete Backup", "#84a9bb", True),
                     ]
                 )
             sidebar_y -= 8
