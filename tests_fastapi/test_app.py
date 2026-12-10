@@ -32,6 +32,14 @@ class FastAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("1400 × 1000 px", response.text)
 
+    def test_assets_reuse_the_browser_origin_behind_an_https_proxy(self):
+        for route in ("/", "/panels"):
+            page = self.client.get(route, auth=self.auth, headers={"Host": "led-wall.example.test"})
+            self.assertIn('href="/static/style.css"', page.text)
+            self.assertNotIn("http://led-wall.example.test/static/", page.text)
+        page = self.client.get("/")
+        self.assertIn('src="/static/calculator.js"', page.text)
+
     def test_native_resolution_energy_and_catalog(self):
         response = self.client.post("/api/calculate", json={
             "cw": 1000, "ch": 500, "pitch": 1.5, "px": 640, "py": 320, "power": 200,

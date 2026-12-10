@@ -104,5 +104,5 @@
   </section>
 </div>
 <script id="product-data" type="application/json">{{ products|tojson }}</script>
-<script src="{{ url_for('static', path='calculator.js') }}" defer></script>
+<script src="{{ url_for('static', path='calculator.js').path }}" defer></script>
 {% endblock %}
