@@ -67,3 +67,5 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .wiring-power { margin-top: 1.2rem; }
 .wiring-layout td details { min-width: 5rem; max-width: 28rem; margin-top: 0; }
 .wiring-layout td summary { margin-bottom: 0; }
+.login-panel { max-width: 430px; margin-inline: auto; }
+.login-panel label + label { margin-top: .75rem; }

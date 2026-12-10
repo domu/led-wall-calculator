@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Accesso · LED Wall Calculator{% endblock %}
+{% block content %}
+<section class="login-panel">
+  <h1>Accedi all’area riservata</h1>
+  <form method="post" action="/login" class="card">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Nome utente
+      <input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button>Accedi</button>
+  </form>
+</section>
+{% endblock %}

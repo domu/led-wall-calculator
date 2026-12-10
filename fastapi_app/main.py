@@ -1,4 +1,3 @@
-import hashlib
 import hmac
 import os
 from contextlib import asynccontextmanager
@@ -7,7 +6,6 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -16,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from led_products import MAINTENANCE, PRODUCTS
 from .archive import Archive
+from .auth import configure_access
 from .calculator import WallInput, calculate, wall_form_values
 from .project_wiring import wiring_router
 from .projects import ProjectStore, project_router
@@ -53,17 +52,7 @@ def create_app(archive=None, username=None, password=None):
     app = FastAPI(title="LED Wall Calculator", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
     templates = Jinja2Templates(directory=APP_DIR / "templates")
-    basic = HTTPBasic(auto_error=False)
-
-    def authorize(credentials: Annotated[HTTPBasicCredentials | None, Depends(basic)]):
-        if not password:
-            raise HTTPException(503, "Accesso all’area riservata da configurare.")
-        if credentials:
-            valid_user = hmac.compare_digest(credentials.username.encode(), username.encode())
-            valid_password = hmac.compare_digest(credentials.password.encode(), password.encode())
-            if valid_user and valid_password:
-                return hmac.new(password.encode(), b"panel-archive-form", hashlib.sha256).hexdigest()
-        raise HTTPException(401, "Accesso riservato.", headers={"WWW-Authenticate": 'Basic realm="LED Wall Calculator"'})
+    authorize = configure_access(app, templates, username, password)
 
     def commercial(request, values, result=None, error=None, status=200, project=None):
         return templates.TemplateResponse(request, "commercial.html", {
