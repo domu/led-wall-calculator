@@ -124,6 +124,40 @@ def summarize_wiring(geometry, plan, *, layout=None):
     }
 
 
+def diagram_data(geometry, plan):
+    nx, ny, width, height, _, _, _ = geometry
+    layout = layout_for(geometry)
+    centers = {panel["id"]: {"x": (panel["column"] - 0.5) / nx, "y": (panel["row"] - 0.5) / ny}
+               for panel in layout}
+    sources = {point["id"]: point for point in plan["points"]}
+    routes = {route["id"]: route for route in plan["routes"]}
+
+    def feed(kind, segment_id, default):
+        route = routes.get(f"tratta-{kind}-{segment_id}")
+        return [sources[route["start_point_id"]], *route["waypoints"]] if route else default
+
+    network_paths = []
+    for segment in plan["network_segments"]:
+        points = [centers[panel] for panel in segment["panel_ids"]]
+        assignments = [port for port in plan["port_assignments"] if port["segment_id"] == segment["id"]]
+        for port in assignments or [{"role": "M"}]:
+            port_kind = "OPT" if port.get("port_type") == "optical" else "ETH"
+            network_paths.append({
+                "segment_id": segment["id"], "role": port["role"],
+                "port_label": f"{port_kind} {port['port']}" if "port" in port else "",
+                "points": list(reversed(points)) if port["role"] == "B" else [*feed("network", segment["id"], []), *points],
+            })
+    power_paths = [{
+        "segment_id": segment["id"],
+        "points": [*feed("power", segment["id"], [sources[segment["source_point_id"]]]),
+                   *(centers[panel] for panel in segment["panel_ids"])],
+    } for segment in plan["power_segments"]]
+    return {**plan, "routes": [route for route in plan["routes"] if not route["id"].startswith("tratta-")],
+            "wall_width_mm": nx * width, "wall_height_mm": ny * height,
+            "panel_width_mm": width, "panel_height_mm": height, "panels": layout,
+            "network_paths": network_paths, "power_paths": power_paths}
+
+
 def find_project(store, project_id):
     record = store.get(project_id)
     if record is None:
@@ -147,10 +181,18 @@ def wiring_router(store, authorize, templates):
             values = saved["settings"] if saved else {"preset": "horizontal_snake_up"}
             if saved and not stale:
                 summary = summarize_wiring(geometry, saved["plan"])
+        diagram = None
+        if geometry:
+            plan = summary["plan"] if summary else empty_wiring_plan()
+            data = diagram_data(geometry, plan)
+            diagram = {
+                "columns": geometry[0], "rows": geometry[1],
+                "network": data["network_paths"], "power": data["power_paths"],
+            }
         return templates.TemplateResponse(request, "wiring.html", {
             "project": record, "token": token, "values": values, "summary": summary,
             "controllers": CONTROLLERS, "presets": PRESETS, "capacity": ETHERNET_PORT_PIXEL_CAPACITY,
-            "error": error, "stale": stale, "geometry_error": geometry_error,
+            "error": error, "stale": stale, "geometry_error": geometry_error, "diagram": diagram,
             "stored": values is not None and saved and not stale and summary and summary["plan"] == saved["plan"],
         }, status_code=status, headers={"Cache-Control": "no-store"})
 

@@ -10,7 +10,7 @@
   <a href="?kind={{ kind }}&amp;segment={{ segment.id }}"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
   {% endfor %}
 </nav>
-<div class="layout wiring-layout">
+<div class="layout wiring-layout wiring-editor-layout">
   <form method="post" class="card" id="wiring-editor">
     <h2>{{ segment_id or 'Nuovo circuito' }}</h2>
     <input type="hidden" name="token" value="{{ token }}">
@@ -68,7 +68,8 @@
     {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
   </form>
   <section class="card" aria-labelledby="wall-map-title">
-    <h2 id="wall-map-title">Mappa cabinet</h2>
+    <h2 id="wall-map-title">Schema LED wall e mappa cabinet</h2>
+    <canvas id="wiring-preview" width="640" height="360" aria-label="Anteprima dei percorsi di cablaggio"></canvas>
     <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
     <div class="wiring-map-scroll">
       <div class="wiring-map" style="--cols: {{ columns }}">
@@ -77,7 +78,6 @@
         {% endfor %}
       </div>
     </div>
-    <canvas id="wiring-preview" width="640" height="360" aria-label="Anteprima dei percorsi di cablaggio"></canvas>
   </section>
 </div>
 <script id="wiring-data" type="application/json">{{ {
@@ -85,5 +85,5 @@
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
   "backup": values.backup|default(""), "sources": sources
 }|tojson }}</script>
-<script src="{{ url_for('static', path='wiring_editor.js').path }}" defer></script>
+<script src="{{ url_for('static', path='wiring_editor.js').path }}" type="module"></script>
 {% endblock %}

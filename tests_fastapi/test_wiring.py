@@ -39,6 +39,10 @@ class WiringTests(unittest.TestCase):
             wiring = path + "/wiring"
             self.assertEqual(client.get(wiring).status_code, 401)
             self.assertIn("Rete e alimentazione", client.get(path, auth=auth).text)
+            opening = client.get(wiring, auth=auth)
+            self.assertIn("Schema LED wall", opening.text)
+            self.assertIn('"columns": 8', opening.text)
+            self.assertIn('"network": []', opening.text)
             settings = {"token": token, "controller": "MCTRL R5", "preset": "horizontal_snake_up",
                         "revision": "1", "cabinets_per_line": "5"}
             self.assertEqual(client.post(wiring, auth=auth, data={**settings, "token": "wrong"}).status_code, 403)
@@ -50,7 +54,10 @@ class WiringTests(unittest.TestCase):
             self.assertEqual(saved.status_code, 303)
             self.assertEqual(client.post(wiring, auth=auth, data=settings).status_code, 409)
         with TestClient(create_app(archive, *auth)) as restarted:
-            self.assertIn("AC8", restarted.get(wiring, auth=auth).text)
+            reopened = restarted.get(wiring, auth=auth)
+            self.assertIn("AC8", reopened.text)
+            self.assertIn('"segment_id": "S1"', reopened.text)
+            self.assertIn('"segment_id": "AC1"', reopened.text)
             record = ProjectStore(archive.engine).get(int(path.rsplit("/", 1)[1]))
             self.assertEqual(len(record["wiring"]["plan"]["power_segments"]), 8)
             update = restarted.post(path, auth=auth, data={**project, "width": 3, "revision": "2"})
@@ -70,7 +77,7 @@ class WiringTests(unittest.TestCase):
                                data={"token": token, "name": "Cablaggio manuale", "power": 200}).headers["location"]
             editor = path + "/wiring/edit"
             self.assertEqual(client.get(editor + "?kind=network").status_code, 401)
-            self.assertIn("Mappa cabinet", client.get(editor + "?kind=network", auth=auth).text)
+            self.assertIn("Schema LED wall e mappa cabinet", client.get(editor + "?kind=network", auth=auth).text)
             network = {
                 "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
                 "panels": "P1-3, P1-1 P1-2", "entry": "P1-1", "main": "ethernet:1", "backup": "optical:2",

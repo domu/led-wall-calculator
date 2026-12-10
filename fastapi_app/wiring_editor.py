@@ -16,7 +16,7 @@ from wiring_plan import (
 )
 
 from .calculator import WallInput
-from .project_wiring import CONTROLLERS, PRESETS, find_project, layout_for, wall_geometry
+from .project_wiring import CONTROLLERS, PRESETS, diagram_data, find_project, layout_for, wall_geometry
 
 
 def load_editor(record):
@@ -152,40 +152,6 @@ def edit_segment(plan, layout, kind, segment_id, fields, *, remove=False):
     feed_path(plan, layout, kind, segment, fields)
     segments.append(segment)
     return validate_wiring_plan(plan)
-
-
-def diagram_data(geometry, plan):
-    nx, ny, width, height, _, _, _ = geometry
-    layout = layout_for(geometry)
-    centers = {panel["id"]: {"x": (panel["column"] - 0.5) / nx, "y": (panel["row"] - 0.5) / ny}
-               for panel in layout}
-    sources = {point["id"]: point for point in plan["points"]}
-    routes = {route["id"]: route for route in plan["routes"]}
-
-    def feed(kind, segment_id, default):
-        route = routes.get(f"tratta-{kind}-{segment_id}")
-        return [sources[route["start_point_id"]], *route["waypoints"]] if route else default
-
-    network_paths = []
-    for segment in plan["network_segments"]:
-        points = [centers[panel] for panel in segment["panel_ids"]]
-        assignments = [port for port in plan["port_assignments"] if port["segment_id"] == segment["id"]]
-        for port in assignments or [{"role": "M"}]:
-            port_kind = "OPT" if port.get("port_type") == "optical" else "ETH"
-            network_paths.append({
-                "segment_id": segment["id"], "role": port["role"],
-                "port_label": f"{port_kind} {port['port']}" if "port" in port else "",
-                "points": list(reversed(points)) if port["role"] == "B" else [*feed("network", segment["id"], []), *points],
-            })
-    power_paths = [{
-        "segment_id": segment["id"],
-        "points": [*feed("power", segment["id"], [sources[segment["source_point_id"]]]),
-                   *(centers[panel] for panel in segment["panel_ids"])],
-    } for segment in plan["power_segments"]]
-    return {**plan, "routes": [route for route in plan["routes"] if not route["id"].startswith("tratta-")],
-            "wall_width_mm": nx * width, "wall_height_mm": ny * height,
-            "panel_width_mm": width, "panel_height_mm": height, "panels": layout,
-            "network_paths": network_paths, "power_paths": power_paths}
 
 
 def editor_router(store, authorize, templates):

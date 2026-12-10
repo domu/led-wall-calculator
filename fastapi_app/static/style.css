@@ -86,3 +86,11 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .secondary-button { background: #e9f0ed; color: #13312e; }
 
 .placing-waypoints { cursor: crosshair; }
+.wiring-overview-diagram { margin: 1rem 0; }
+.wiring-overview-diagram canvas { max-width: 700px; margin-inline: auto; }
+.diagram-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 0; }
+.legend-line { display: inline-block; vertical-align: middle; width: 1.3rem; border-top: 3px solid #087ab0; }
+.legend-line.power { border-top-color: #b94a36; border-top-style: dashed; }
+@media (max-width: 780px) {
+  .wiring-editor-layout section { grid-row: 1; }
+}

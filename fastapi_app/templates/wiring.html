@@ -14,6 +14,18 @@
   <a href="wiring/pdf">Scarica PDF salvato</a>
   {% endif %}
 </div>
+<section class="card wiring-overview-diagram" aria-labelledby="wall-diagram-title">
+  <h2 id="wall-diagram-title">Schema LED wall</h2>
+  <canvas id="wall-wiring-overview" width="640" height="360"
+          aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
+  <p class="diagram-legend">
+    <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
+    {% if diagram.network %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
+    {% if diagram.power %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
+  </p>
+  <script id="wall-diagram-data" type="application/json">{{ diagram|tojson }}</script>
+  <script src="{{ url_for('static', path='wiring_overview.js').path }}" type="module"></script>
+</section>
 <div class="layout wiring-layout">
   <form method="post" class="card">
     <h2>Generazione automatica</h2>
