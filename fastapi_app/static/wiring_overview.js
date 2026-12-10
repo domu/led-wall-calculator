@@ -65,3 +65,18 @@ for (const button of document.querySelectorAll("[data-cabinet-list]")) {
     cabinetDialog.showModal();
   });
 }
+
+const powerForm = document.querySelector(".overview-power-form");
+if (powerForm) {
+  const count = Number(powerForm.dataset.cabinetCount);
+  const cabinet = powerForm.elements.power;
+  const wall = powerForm.elements.wall_power;
+  const source = powerForm.elements.power_source;
+  function sync(from, to, factor, key) {
+    source.value = key;
+    to.value = from.value === "" || !from.validity.valid ? ""
+      : Number((from.valueAsNumber * factor).toPrecision(12)).toString();
+  }
+  cabinet.addEventListener("input", () => sync(cabinet, wall, count, "cabinet"));
+  wall.addEventListener("input", () => sync(wall, cabinet, 1 / count, "wall"));
+}

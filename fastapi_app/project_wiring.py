@@ -231,6 +231,8 @@ def wiring_router(workspaces, authorize, templates, commercial):
             revision = form.get("revision")
             action = form.get("action")
             updates = {key: form[key] for key in ("power", "px", "py") if form.get(key) not in ("", None)}
+            total_power = form.get("wall_power")
+            power_source = form.get("power_source")
         owner = request.state.user["id"]
         record = await run_in_threadpool(workspaces.get, project_id, owner)
         if revision != str(record["revision"]):
@@ -245,8 +247,10 @@ def wiring_router(workspaces, authorize, templates, commercial):
             return RedirectResponse(f"/projects/{key}/wiring", status_code=303)
         if action == "complete_overview":
             try:
-                completed = WallInput.model_validate({**configuration.model_dump(), **updates})
                 before = wall_geometry(configuration)
+                if total_power not in ("", None) and (power_source == "wall" or "power" not in updates):
+                    updates["power"] = float(total_power) / (before[0] * before[1])
+                completed = WallInput.model_validate({**configuration.model_dump(), **updates})
                 after = wall_geometry(completed)
             except ValueError:
                 return page(request, token, record, error="Controlla potenza e pixel nativi. Per la risoluzione indica entrambi i valori.", status=422)

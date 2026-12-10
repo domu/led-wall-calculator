@@ -172,3 +172,5 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 #cabinet-list-dialog::backdrop { background: rgb(19 49 46 / .55); }
 #cabinet-list-content { overflow-wrap: anywhere; }
 @media (max-width: 520px) { .cabinet-list-button { min-height: 44px; } }
+
+.overview-power-form { margin-top: .8rem; }

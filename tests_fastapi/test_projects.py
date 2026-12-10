@@ -109,8 +109,17 @@ class ProjectTests(unittest.TestCase):
             self.assertIn('id="cabinet-list-dialog"', overview.text)
             self.assertIn('"segment_id": "S1"', overview.text)
             self.assertIn('"segment_id": "AC1"', overview.text)
+            from_total = client.post(route, data={
+                "token": token, "revision": 4, "action": "complete_overview",
+                "power": 240, "wall_power": 10500, "power_source": "wall",
+            }, auth=self.auth)
+            self.assertEqual(from_total.status_code, 200)
+            self.assertIn('name="power" type="number" min="0" max="1000000" step="any" value="300.0"', from_total.text)
+            self.assertIn("600 W", from_total.text)
+            self.assertIn('"segment_id": "S1"', from_total.text)
+            self.assertIn('"segment_id": "AC1"', from_total.text)
             saved = client.post(route, data={
-                "token": token, "revision": 4, "name": "Progetto da commerciale", "action": "save_project",
+                "token": token, "revision": 5, "name": "Progetto da commerciale", "action": "save_project",
             }, auth=self.auth, follow_redirects=False)
             self.assertEqual(saved.status_code, 303)
             self.assertEqual(saved.headers["location"], "/projects/1/wiring")

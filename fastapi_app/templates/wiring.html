@@ -50,24 +50,31 @@
     <div><dt>Cabinet</dt><dd>{{ wall.cw }} × {{ wall.ch }} mm · P{{ wall.pitch }}</dd></div>
     <div><dt>Risoluzione</dt><dd>{{ wall_result.resolution_x }} × {{ wall_result.resolution_y }} px</dd></div>
     <div><dt>Ambiente</dt><dd>{{ wall.environment }}</dd></div>
+    {% if not overview_editable %}
     <div><dt>Potenza massima per cabinet</dt><dd>{% if wall.power %}{{ '%g'|format(wall.power) }} W{% else %}Da inserire{% endif %}</dd></div>
     <div><dt>Potenza massima LED wall</dt><dd>{% if wall.power %}{{ '%g'|format(wall.power * wall_result.nx * wall_result.ny) }} W{% else %}Da calcolare{% endif %}</dd></div>
+    {% endif %}
   </dl>
   {% if overview_editable %}
-  <details class="wiring-control-form" {% if not wall.power %}open{% endif %}>
-    <summary>Dati tecnici del cabinet</summary>
-    <form method="post" action="/projects/{{ project.id }}/wiring#panoramica">
-      <input type="hidden" name="token" value="{{ token }}">
-      <input type="hidden" name="revision" value="{{ project.revision }}">
+  {% set cabinet_count = wall_result.nx * wall_result.ny %}
+  <form method="post" class="overview-power-form" action="/projects/{{ project.id }}/wiring#panoramica" data-cabinet-count="{{ cabinet_count }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="revision" value="{{ project.revision }}">
+    <input type="hidden" name="power_source" value="cabinet">
+    <div class="fields">
+      <label>Potenza massima per cabinet (W)<input name="power" type="number" min="0" max="1000000" step="any" value="{{ wall.power or '' }}"></label>
+      <label>Potenza massima LED wall (W)<input name="wall_power" type="number" min="0" max="{{ cabinet_count * 1000000 }}" step="any" value="{{ '%0.12g'|format(wall.power * cabinet_count) if wall.power else '' }}"></label>
+    </div>
+    <details class="wiring-control-form">
+      <summary>Risoluzione nativa del cabinet</summary>
       <div class="fields">
-        <label>Potenza massima per cabinet (W)<input name="power" type="number" min="0" max="1000000" step="any" value="{{ wall.power or '' }}"></label>
         <label>Pixel nativi orizzontali<input name="px" type="number" min="1" max="1000000" step="1" value="{{ wall.px or '' }}"></label>
         <label>Pixel nativi verticali<input name="py" type="number" min="1" max="1000000" step="1" value="{{ wall.py or '' }}"></label>
       </div>
       {% if wall_result.estimated %}<p class="muted">La risoluzione è stimata. Inserisci entrambi i valori nativi se li conosci.</p>{% endif %}
-      <button name="action" value="complete_overview">{{ 'Aggiorna la bozza' if draft else 'Aggiorna dati tecnici' }}</button>
-    </form>
-  </details>
+    </details>
+    <button name="action" value="complete_overview">{{ 'Aggiorna la bozza' if draft else 'Aggiorna dati tecnici' }}</button>
+  </form>
   {% endif %}
 </section>
 <section class="card wiring-pane" id="matrice">
