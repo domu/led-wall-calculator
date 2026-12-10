@@ -1,7 +1,6 @@
 import hashlib
 import hmac
 import os
-import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -12,6 +11,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from led_products import MAINTENANCE, PRODUCTS
@@ -71,7 +71,7 @@ def create_app(archive=None, username=None, password=None):
 
     @app.get("/healthz")
     def health():
-        archive.profiles()
+        archive.check()
         return {"status": "ok"}
 
     @app.get("/", response_class=HTMLResponse)
@@ -143,7 +143,7 @@ def create_app(archive=None, username=None, password=None):
         except ValueError:
             return await run_in_threadpool(archive_page, request, token, raw, panel_id,
                                            "Controlla nome, produttore, progetto e valori positivi.", 422)
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             return await run_in_threadpool(archive_page, request, token, raw, panel_id,
                                            "Esiste già un profilo con questo nome, produttore e progetto.", 409)
         except LookupError:

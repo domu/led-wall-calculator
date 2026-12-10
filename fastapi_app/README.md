@@ -19,7 +19,7 @@ L'archivio si apre su `/panels`. Compose espone l'app solo su loopback.
 Per usare l'anteprima via rete configura HTTPS davanti al servizio.
 La password rimane fuori dal repository, dall'immagine e dal volume dei dati.
 
-Al primo avvio, il database importa `panel_archive.json`. Per partire da un export
+Al primo avvio Alembic crea lo schema SQLite e importa `panel_archive.json`. Per partire da un export
 Streamlit, sostituisci quel file nel checkout prima della build e usa un volume
 nuovo. Un database già inizializzato conserva i dati esistenti dopo le ricostruzioni.
 I profili, incluso il cablaggio eventualmente presente, si possono esportare
