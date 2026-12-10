@@ -49,3 +49,13 @@ def calculate(data: WallInput):
                 minimum_distance=viewing_distances(data.pitch)[0], kwh=kwh, cost=cost,
                 product=matching_product(data.cw, data.ch, data.pitch, data.environment),
                 diagonal=math.hypot(width, height) / 0.0254, monitors=monitors)
+
+
+def wall_form_values(form):
+    values = {key: form.get(key) for key in WallInput.model_fields if key in form}
+    if form.get("native") == "on":
+        values.update(px=form.get("px", ""), py=form.get("py", ""))
+    else:
+        values.pop("px", None)
+        values.pop("py", None)
+    return values

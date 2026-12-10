@@ -45,3 +45,6 @@ th, td { padding: .5rem .3rem; text-align: left; border-bottom: 1px solid var(--
 @media (max-width: 780px) {
   .layout, .archive-layout { grid-template-columns: 1fr; }
 }
+.action-link { align-self: center; }
+.project-notes { margin-top: .65rem; }
+textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius: .35rem; font: inherit; }

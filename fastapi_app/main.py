@@ -16,7 +16,8 @@ from starlette.concurrency import run_in_threadpool
 
 from led_products import MAINTENANCE, PRODUCTS
 from .archive import Archive
-from .calculator import WallInput, calculate
+from .calculator import WallInput, calculate, wall_form_values
+from .projects import ProjectStore, project_router
 
 
 APP_DIR = Path(__file__).parent
@@ -55,19 +56,19 @@ def create_app(archive=None, username=None, password=None):
 
     def authorize(credentials: Annotated[HTTPBasicCredentials | None, Depends(basic)]):
         if not password:
-            raise HTTPException(503, "Accesso all’archivio da configurare.")
+            raise HTTPException(503, "Accesso all’area riservata da configurare.")
         if credentials:
             valid_user = hmac.compare_digest(credentials.username.encode(), username.encode())
             valid_password = hmac.compare_digest(credentials.password.encode(), password.encode())
             if valid_user and valid_password:
                 return hmac.new(password.encode(), b"panel-archive-form", hashlib.sha256).hexdigest()
-        raise HTTPException(401, "Accesso riservato.", headers={"WWW-Authenticate": 'Basic realm="Archivio pannelli"'})
+        raise HTTPException(401, "Accesso riservato.", headers={"WWW-Authenticate": 'Basic realm="LED Wall Calculator"'})
 
-    def commercial(request, values, result=None, error=None, status=200):
+    def commercial(request, values, result=None, error=None, status=200, project=None):
         return templates.TemplateResponse(request, "commercial.html", {
             "values": {**WallInput().model_dump(), **values}, "result": result, "error": error, "products": PUBLIC_PRODUCTS,
-            "maintenance_options": MAINTENANCE,
-        }, status_code=status)
+            "maintenance_options": MAINTENANCE, "project": project,
+        }, status_code=status, headers={"Cache-Control": "no-store"} if project is not None else None)
 
     @app.get("/healthz")
     def health():
@@ -82,15 +83,9 @@ def create_app(archive=None, username=None, password=None):
     @app.post("/", response_class=HTMLResponse)
     async def submit(request: Request):
         async with request.form() as form:
-            values = {key: form.get(key) for key in WallInput.model_fields if key in form}
-            native = form.get("native") == "on"
-            if not native:
-                values.pop("px", None)
-                values.pop("py", None)
+            values = wall_form_values(form)
             values["preset"] = form.get("preset", "")
         try:
-            if native and (not values.get("px") or not values.get("py")):
-                raise ValueError("Indica entrambe le dimensioni in pixel del cabinet.")
             data = WallInput.model_validate(values)
             result = calculate(data)
         except ValidationError:
@@ -150,4 +145,5 @@ def create_app(archive=None, username=None, password=None):
             raise HTTPException(404, "Profilo non trovato.")
         return RedirectResponse("/panels", status_code=303)
 
+    app.include_router(project_router(ProjectStore(archive.engine), authorize, templates, commercial))
     return app

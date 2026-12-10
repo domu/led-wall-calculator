@@ -6,10 +6,24 @@
          {% if key not in ('px','py') %}required{% endif %}>
 </label>
 {% endmacro %}
+{% block title %}{{ 'Area progetto' if project else 'Area commerciale' }} · LED Wall Calculator{% endblock %}
 {% block content %}
-<h1>Area commerciale</h1>
+{% if project %}
+<p><a href="/projects">Torna ai progetti</a></p>
+<h1>{{ project.details.get('name') or 'Nuovo progetto' }}</h1>
+{% else %}<h1>Area commerciale</h1>{% endif %}
 <div class="layout">
-  <form method="post" class="card" id="wall-form">
+  <form method="post" action="{{ '/projects/' ~ (project.id or 'new') if project else '/' }}" class="card" id="wall-form">
+    {% if project %}
+    <input type="hidden" name="token" value="{{ project.token }}">
+    {% if project.id %}<input type="hidden" name="revision" value="{{ project.revision }}">{% endif %}
+    <h2>Dati progetto</h2>
+    <div class="fields">
+      <label>Nome progetto<input name="name" maxlength="160" value="{{ project.details.get('name', '') }}"></label>
+      <label>Cliente<input name="customer" maxlength="160" value="{{ project.details.get('customer', '') }}"></label>
+    </div>
+    <label class="project-notes">Note<textarea name="notes" rows="3" maxlength="5000">{{ project.details.get('notes', '') }}</textarea></label>
+    {% endif %}
     <h2>Prodotto LED</h2>
     <label>Modello
       <select name="preset" id="preset">
@@ -54,7 +68,13 @@
         {{ number('tariff', 'Tariffa (€/kWh)', 0, 'any', 10000) }}
       </div>
     </details>
+    {% if project %}
+    <button name="action" value="preview">Calcola</button>
+    <button name="action" value="save">Salva progetto</button>
+    {% else %}
     <button>Calcola</button>
+    <button formaction="/projects/prepare">Continua nell’area progetto</button>
+    {% endif %}
   </form>
   <section class="card" aria-labelledby="results">
     <h2 id="results">Riepilogo</h2>
