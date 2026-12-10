@@ -33,7 +33,8 @@ Il calcolatore pubblico espone anche `POST /api/calculate` e la specifica su
 
 Apri `/projects` con lo stesso account locale dell'archivio. Puoi creare
 un progetto da zero oppure trasferire i dati dal calcolatore pubblico con
-**Area progetto**. Puoi calcolare lo schema automatico in bozza prima di salvare.
+**Area progetto**. Puoi usare le schede Rete e Potenza e i loro editor in bozza prima di salvare.
+Le bozze sono temporanee e il progetto viene registrato quando premi **Salva progetto**.
 Salva il nome, il cliente, le note e i parametri
 del LED wall. Il riepilogo viene ricalcolato quando riapri il progetto.
 

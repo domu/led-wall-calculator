@@ -19,9 +19,10 @@ from .accounts import Accounts
 from .archive import Archive
 from .auth import configure_access
 from .calculator import WallInput, calculate, wall_form_values
-from .project_wiring import draft_router, wiring_router
+from .project_wiring import wiring_router
 from .projects import ProjectStore, project_router
 from .wiring_editor import editor_router
+from .wiring_workspaces import WiringWorkspaces
 from .user_routes import users_router
 
 
@@ -62,7 +63,7 @@ def create_app(archive=None, username=None, password=None):
     templates = Jinja2Templates(directory=APP_DIR / "templates")
     asset_versions = {
         name: sha256((APP_DIR / "static" / name).read_bytes()).hexdigest()[:12]
-        for name in ("style.css", "calculator.js")
+        for name in ("style.css", "calculator.js", "wiring_overview.js")
     }
     templates.env.globals["asset_versions"] = asset_versions
     authorize, require_admin, require_pdf = configure_access(app, templates, accounts)
@@ -151,9 +152,9 @@ def create_app(archive=None, username=None, password=None):
         return RedirectResponse("/panels", status_code=303)
 
     projects = ProjectStore(archive.engine)
-    app.include_router(draft_router(projects, authorize, templates, commercial))
+    workspaces = WiringWorkspaces(projects)
+    app.include_router(wiring_router(workspaces, authorize, templates, commercial))
     app.include_router(project_router(projects, authorize, templates, commercial))
-    app.include_router(wiring_router(projects, authorize, templates))
-    app.include_router(editor_router(projects, authorize, templates, require_pdf))
+    app.include_router(editor_router(workspaces, authorize, templates, require_pdf))
     app.include_router(users_router(accounts, require_admin, templates))
     return app

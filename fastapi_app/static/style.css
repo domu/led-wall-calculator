@@ -145,3 +145,9 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .user-row h3 { margin: 0 0 .45rem; }
 .account-options { margin-top: .45rem; }
 .account-options .inline { margin: 0; }
+.wiring-tabs { border-bottom: 1px solid var(--line); padding-bottom: .45rem; }
+.wiring-tabs a[aria-selected="true"] { color: white; border-color: #076451; background: #076451; }
+.wiring-pane[hidden] { display: none; }
+.wiring-draft-save { margin-top: 1rem; }
+.wiring-control-form { max-width: 44rem; }
+.wiring-control-form label + label { margin-top: .75rem; }

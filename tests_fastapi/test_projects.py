@@ -8,6 +8,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from fastapi_app.accounts import Accounts
 from fastapi_app.archive import Archive
 from fastapi_app.calculator import WallInput
 from fastapi_app.db import projects
@@ -79,16 +80,34 @@ class ProjectTests(unittest.TestCase):
             self.assertIn("Utente <strong>admin</strong>", draft.text)
             self.assertIn("Nessun progetto salvato", client.get("/projects", auth=self.auth).text)
             token = re.search(r'name="token" value="([^"]+)"', draft.text).group(1)
-            data = {"token": token, "name": "Progetto da commerciale", "width": 3.2, "mode": "cover", "power": 200,
-                    "controller": "MCTRL R5", "preset": "horizontal_snake_up", "cabinets_per_line": 5}
-            preview = client.post("/projects/draft/wiring", data={**data, "action": "preview"}, auth=self.auth)
-            self.assertIn('"segment_id": "AC1"', preview.text)
+            route = draft.url.path
+            self.assertRegex(route, r"/projects/draft-[a-zA-Z0-9_-]{24}/wiring")
+            for tab in ("panoramica", "matrice", "rete", "potenza"):
+                self.assertIn(f'href="#{tab}"', draft.text)
+            Accounts(self.archive.engine).create("altro", "seconda-password", "technician", False)
+            self.assertEqual(client.get(route, auth=("altro", "seconda-password")).status_code, 404)
+            network = client.get(route + "/edit?kind=network", auth=self.auth)
+            self.assertIn("Applica alla bozza", network.text)
+            network = client.post(route + "/edit?kind=network", auth=self.auth, data={
+                "token": token, "revision": 1, "preset": "manual", "controller": "MCTRL R5",
+                "panels": "P1-1 P1-2", "main": "ethernet:1",
+            })
+            self.assertIn('"segment_id": "S1"', network.text)
+            power = client.post(route + "/edit?kind=power", auth=self.auth, data={
+                "token": token, "revision": 2, "preset": "manual", "panels": "P1-1 P1-2",
+            })
+            self.assertIn('"segment_id": "AC1"', power.text)
             self.assertIn("Nessun progetto salvato", client.get("/projects", auth=self.auth).text)
-            saved = client.post("/projects/draft/wiring", data={**data, "action": "save"}, auth=self.auth,
-                                follow_redirects=False)
+            saved = client.post(route, data={
+                "token": token, "revision": 3, "name": "Progetto da commerciale", "action": "save_project",
+            }, auth=self.auth, follow_redirects=False)
             self.assertEqual(saved.status_code, 303)
             self.assertEqual(saved.headers["location"], "/projects/1/wiring")
-            self.assertIn("Scarica PDF salvato", client.get(saved.headers["location"], auth=self.auth).text)
+            final = client.get(saved.headers["location"], auth=self.auth)
+            self.assertIn("Scarica PDF salvato", final.text)
+            self.assertIn('"segment_id": "AC1"', final.text)
+            self.assertIn('"segment_id": "S1"', final.text)
+            self.assertEqual(client.get(route, auth=self.auth).status_code, 404)
             duplicated = client.post("/projects/1/duplicate", data={"token": token}, auth=self.auth)
             self.assertIn("Progetto da commerciale (copia)", duplicated.text)
             self.assertIn("Scarica PDF salvato", client.get("/projects/2/wiring", auth=self.auth).text)

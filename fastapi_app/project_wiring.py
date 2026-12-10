@@ -159,21 +159,15 @@ def diagram_data(geometry, plan):
             "network_paths": network_paths, "power_paths": power_paths}
 
 
-def find_project(store, project_id):
-    record = store.get(project_id)
-    if record is None:
-        raise HTTPException(404, "Progetto non trovato.")
-    return record
-
-
-def wiring_router(store, authorize, templates):
+def wiring_router(workspaces, authorize, templates, commercial):
     router = APIRouter(prefix="/projects")
 
     def page(request, token, record, values=None, summary=None, error=None, status=200):
         saved = record["wiring"]
+        configuration = WallInput.model_validate(record["configuration"])
         geometry_error = None
         try:
-            geometry = wall_geometry(WallInput.model_validate(record["configuration"]))
+            geometry = wall_geometry(configuration)
         except ValueError as exc:
             geometry = None
             geometry_error = str(exc)
@@ -184,8 +178,7 @@ def wiring_router(store, authorize, templates):
                 summary = summarize_wiring(geometry, saved["plan"])
         diagram = None
         if geometry:
-            plan = summary["plan"] if summary else empty_wiring_plan()
-            data = diagram_data(geometry, plan)
+            data = diagram_data(geometry, summary["plan"] if summary else empty_wiring_plan())
             diagram = {
                 "columns": geometry[0], "rows": geometry[1],
                 "network": data["network_paths"], "power": data["power_paths"],
@@ -194,108 +187,71 @@ def wiring_router(store, authorize, templates):
             "project": record, "token": token, "values": values, "summary": summary,
             "controllers": CONTROLLERS, "presets": PRESETS, "capacity": ETHERNET_PORT_PIXEL_CAPACITY,
             "error": error, "stale": stale, "geometry_error": geometry_error, "diagram": diagram,
-            "stored": values is not None and saved and not stale and summary and summary["plan"] == saved["plan"],
+            "stored": saved and not stale and summary and summary["plan"] == saved["plan"],
+            "draft": record.get("is_draft"), "wall_result": calculate(configuration),
+            "wall": configuration,
         }, status_code=status, headers={"Cache-Control": "no-store"})
 
+    def prepare_form(request, inputs):
+        values = wall_form_values(inputs)
+        try:
+            data = WallInput.model_validate(values)
+            wall_geometry(data)
+        except ValueError:
+            return commercial(request, values, error="Controlla dimensioni e risoluzione del LED wall.", status=422)
+        key = workspaces.create_draft(request.state.user["id"], data)
+        return RedirectResponse(f"/projects/{key}/wiring", status_code=303, headers={"Cache-Control": "no-store"})
+
+    @router.get("/prepare", response_class=HTMLResponse)
+    def prepare(request: Request, _: Annotated[str, Depends(authorize)]):
+        return prepare_form(request, request.query_params)
+
+    @router.post("/prepare", response_class=HTMLResponse)
+    async def prepare_post(request: Request, _: Annotated[str, Depends(authorize)]):
+        async with request.form() as form:
+            return prepare_form(request, form)
+
     @router.get("/{project_id}/wiring", response_class=HTMLResponse)
-    def wiring(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
-        return page(request, token, find_project(store, project_id))
+    def wiring(request: Request, project_id: str, token: Annotated[str, Depends(authorize)]):
+        return page(request, token, workspaces.get(project_id, request.state.user["id"]))
 
     @router.post("/{project_id}/wiring", response_class=HTMLResponse)
-    async def submit(request: Request, project_id: int, token: Annotated[str, Depends(authorize)]):
+    async def submit(request: Request, project_id: str, token: Annotated[str, Depends(authorize)]):
         async with request.form() as form:
             if not hmac.compare_digest(str(form.get("token", "")).encode(), token.encode()):
                 raise HTTPException(403, "Modulo non valido.")
             values = {key: form.get(key) for key in WiringSettings.model_fields}
+            details = {key: str(form.get(key, "")) for key in ProjectDetails.model_fields}
             revision = form.get("revision")
-            save = form.get("action") == "save"
-        record = await run_in_threadpool(find_project, store, project_id)
+            action = form.get("action")
+        owner = request.state.user["id"]
+        record = await run_in_threadpool(workspaces.get, project_id, owner)
         if revision != str(record["revision"]):
             raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
+        configuration = WallInput.model_validate(record["configuration"])
+        if action == "save_project" and record.get("is_draft"):
+            try:
+                project = ProjectDetails.model_validate(details)
+            except ValueError:
+                return page(request, token, {**record, **details}, error="Indica un nome valido per il progetto.", status=422)
+            key = await run_in_threadpool(workspaces.publish, project_id, owner, record["revision"], project, configuration)
+            return RedirectResponse(f"/projects/{key}/wiring", status_code=303)
+        if action not in {"preview", "save"}:
+            raise HTTPException(422, "Azione sconosciuta.")
         try:
             settings = WiringSettings.model_validate(values)
         except ValueError:
             return page(request, token, record, values, error="Controlla controller, percorso e cabinet per linea.", status=422)
         try:
-            geometry = wall_geometry(WallInput.model_validate(record["configuration"]))
+            geometry = wall_geometry(configuration)
             summary = build_wiring(geometry, settings)
         except ValueError as exc:
             return page(request, token, record, values, error=str(exc), status=422)
-        if not save:
+        if action == "preview" and not record.get("is_draft"):
             return page(request, token, record, values, summary)
-        await run_in_threadpool(store.save_wiring, project_id, record["revision"], {
+        await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings.model_dump(), "geometry": geometry, "plan": summary["plan"],
         })
-        return RedirectResponse(f"/projects/{project_id}/wiring", status_code=303)
-
-    return router
-
-
-def draft_router(store, authorize, templates, commercial):
-    router = APIRouter(prefix="/projects")
-
-    def render(request, token, data, geometry, settings=None, details=None, summary=None, error=None, status=200):
-        plan = summary["plan"] if summary else empty_wiring_plan()
-        paths = diagram_data(geometry, plan)
-        return templates.TemplateResponse(request, "wiring.html", {
-            "draft": data.model_dump(exclude_none=True), "wall_result": calculate(data),
-            "project": details or {}, "token": token, "values": settings or {"preset": "horizontal_snake_up"},
-            "summary": summary, "controllers": CONTROLLERS, "presets": PRESETS,
-            "capacity": ETHERNET_PORT_PIXEL_CAPACITY, "error": error,
-            "diagram": {"columns": geometry[0], "rows": geometry[1],
-                        "network": paths["network_paths"], "power": paths["power_paths"]},
-        }, status_code=status, headers={"Cache-Control": "no-store"})
-
-    def prepare_form(request, token, inputs):
-        values = wall_form_values(inputs)
-        try:
-            data = WallInput.model_validate(values)
-            geometry = wall_geometry(data)
-        except ValueError:
-            return commercial(request, values, error="Controlla dimensioni e risoluzione del LED wall.", status=422)
-        return render(request, token, data, geometry)
-
-    @router.get("/prepare", response_class=HTMLResponse)
-    def prepare(request: Request, token: Annotated[str, Depends(authorize)]):
-        return prepare_form(request, token, request.query_params)
-
-    @router.post("/prepare", response_class=HTMLResponse)
-    async def prepare_post(request: Request, token: Annotated[str, Depends(authorize)]):
-        async with request.form() as form:
-            return prepare_form(request, token, form)
-
-    @router.post("/draft/wiring", response_class=HTMLResponse)
-    async def draft(request: Request, token: Annotated[str, Depends(authorize)]):
-        async with request.form() as form:
-            if not hmac.compare_digest(str(form.get("token", "")).encode(), token.encode()):
-                raise HTTPException(403, "Modulo non valido.")
-            values = wall_form_values(form)
-            details = {key: str(form.get(key, "")) for key in ProjectDetails.model_fields}
-            settings = {key: form.get(key, "") for key in WiringSettings.model_fields}
-            action = form.get("action")
-        try:
-            data = WallInput.model_validate(values)
-            geometry = wall_geometry(data)
-        except ValueError:
-            return commercial(request, values, error="Controlla dimensioni e risoluzione del LED wall.", status=422)
-        summary = None
-        wiring = None
-        if action == "preview" or settings["controller"] or settings["cabinets_per_line"]:
-            try:
-                selected = WiringSettings.model_validate(settings)
-                summary = build_wiring(geometry, selected)
-                wiring = {"settings": selected.model_dump(), "geometry": geometry, "plan": summary["plan"]}
-            except ValueError:
-                return render(request, token, data, geometry, settings, details,
-                              error="Controlla controller, percorso e cabinet per linea.", status=422)
-        if action == "preview":
-            return render(request, token, data, geometry, settings, details, summary)
-        try:
-            project = ProjectDetails.model_validate(details)
-        except ValueError:
-            return render(request, token, data, geometry, settings, details, summary,
-                          error="Indica un nome valido per il progetto.", status=422)
-        saved_id = await run_in_threadpool(store.save, project, data, wiring=wiring)
-        return RedirectResponse(f"/projects/{saved_id}/wiring", status_code=303)
+        return RedirectResponse(f"/projects/{project_id}/wiring#rete", status_code=303)
 
     return router

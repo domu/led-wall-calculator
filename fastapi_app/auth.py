@@ -12,11 +12,15 @@ from fastapi.security import HTTPBasic
 from starlette.concurrency import run_in_threadpool
 
 from .accounts import ROLES
+from .wiring_workspaces import DRAFT_ID
 
 
 SESSION_COOKIE = "led_wall_session"
 SESSION_SECONDS = 12 * 60 * 60
-PRIVATE_PATH = re.compile(r"/(?:profile|users|panels(?:/export)?|projects(?:/new|/prepare|/\d+(?:/delete|/wiring(?:/edit|/pdf)?)?)?)")
+PRIVATE_PATH = re.compile(
+    rf"/(?:profile|users|panels(?:/export)?|projects(?:/new|/prepare|/\d+(?:/delete|/wiring(?:/edit|/pdf)?)?"
+    rf"|/{DRAFT_ID}/wiring(?:/edit)?)?)"
+)
 PRIVATE = {"Cache-Control": "no-store"}
 
 

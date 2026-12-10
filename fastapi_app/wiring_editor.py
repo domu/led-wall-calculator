@@ -15,7 +15,7 @@ from wiring_plan import (
 )
 
 from .calculator import WallInput
-from .project_wiring import CONTROLLERS, PRESETS, diagram_data, find_project, layout_for, wall_geometry
+from .project_wiring import CONTROLLERS, PRESETS, diagram_data, layout_for, wall_geometry
 from .wiring_report import build_wiring_report
 
 
@@ -154,7 +154,7 @@ def edit_segment(plan, layout, kind, segment_id, fields, *, remove=False):
     return validate_wiring_plan(plan)
 
 
-def editor_router(store, authorize, templates, require_pdf):
+def editor_router(workspaces, authorize, templates, require_pdf):
     router = APIRouter(prefix="/projects")
     private = {"Cache-Control": "no-store"}
 
@@ -203,12 +203,12 @@ def editor_router(store, authorize, templates, require_pdf):
         }, status_code=status, headers=private)
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)
-    def edit(request: Request, project_id: int, kind: Literal["network", "power"],
+    def edit(request: Request, project_id: str, kind: Literal["network", "power"],
              token: Annotated[str, Depends(authorize)], segment: str | None = None):
-        return editor(request, token, find_project(store, project_id), kind, segment)
+        return editor(request, token, workspaces.get(project_id, request.state.user["id"]), kind, segment)
 
     @router.post("/{project_id}/wiring/edit", response_class=HTMLResponse)
-    async def save(request: Request, project_id: int, kind: Literal["network", "power"],
+    async def save(request: Request, project_id: str, kind: Literal["network", "power"],
                    token: Annotated[str, Depends(authorize)], segment: str | None = None):
         async with request.form() as form:
             revision = form.get("revision")
@@ -217,7 +217,8 @@ def editor_router(store, authorize, templates, require_pdf):
             values = {key: str(form.get(key, "")) for key in
                       ("panels", "entry", "preset", "controller", "main", "backup", "source", "source_x", "source_y", "waypoints")}
             remove = form.get("action") == "remove"
-        record = await run_in_threadpool(find_project, store, project_id)
+        owner = request.state.user["id"]
+        record = await run_in_threadpool(workspaces.get, project_id, owner)
         if revision != str(record["revision"]):
             raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
         try:
@@ -227,14 +228,15 @@ def editor_router(store, authorize, templates, require_pdf):
             return editor(request, token, record, kind, segment, values, str(exc), 422)
         if plan["matrix_model"]:
             settings = {**settings, "controller": plan["matrix_model"]}
-        await run_in_threadpool(store.save_wiring, project_id, record["revision"], {
+        await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings, "geometry": geometry, "plan": plan,
         })
-        return RedirectResponse(f"/projects/{project_id}/wiring", status_code=303)
+        tab = "rete" if kind == "network" else "potenza"
+        return RedirectResponse(f"/projects/{project_id}/wiring#{tab}", status_code=303)
 
     @router.get("/{project_id}/wiring/pdf")
-    def pdf(project_id: int, _: Annotated[str, Depends(require_pdf)]):
-        record = find_project(store, project_id)
+    def pdf(request: Request, project_id: int, _: Annotated[str, Depends(require_pdf)]):
+        record = workspaces.get(str(project_id), request.state.user["id"])
         try:
             geometry, plan, _ = load_editor(record)
         except ValueError as exc:

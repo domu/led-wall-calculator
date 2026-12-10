@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Editor cablaggio · LED Wall Calculator{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ project.id }}/wiring">Torna a Rete e alimentazione</a></p>
+<p><a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Torna a Rete e alimentazione</a></p>
 <h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
-<p>{{ project.name }}</p>
+<p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
 <nav class="project-nav editor-nav" aria-label="Circuiti">
   <a href="?kind={{ kind }}">Nuovo circuito</a>
   {% for segment in segments %}
@@ -64,7 +64,7 @@
     <label>Primo cabinet
       <input name="entry" value="{{ values.entry }}" placeholder="Primo della sequenza" autocapitalize="characters">
     </label>
-    <button name="action" value="save">Salva circuito</button>
+    <button name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
     {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
   </form>
   <section class="card" aria-labelledby="wall-map-title">
