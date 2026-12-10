@@ -72,11 +72,78 @@ if (powerForm) {
   const cabinet = powerForm.elements.power;
   const wall = powerForm.elements.wall_power;
   const source = powerForm.elements.power_source;
+  const status = document.querySelector("#power-update-status");
+  const wattsFormat = new Intl.NumberFormat("it-IT", {maximumFractionDigits: 2});
+  const readableWatts = (watts) => watts == null ? "—" : wattsFormat.format(watts) + " W";
+  let timer;
+  let running = false;
+  let pending = false;
+
+  async function savePower() {
+    pending = true;
+    if (running) return;
+    running = true;
+    try {
+      while (pending) {
+        pending = false;
+        const basis = source.value === "wall" ? wall : cabinet;
+        if (basis.value === "" || !basis.validity.valid) continue;
+        status.textContent = "Aggiornamento…";
+        const response = await fetch(powerForm.action, {
+          method: "POST", headers: {"X-LED-Overview": "power"},
+          body: new URLSearchParams(new FormData(powerForm)),
+        });
+        if (!response.ok || response.redirected) throw new Error("Aggiornamento non riuscito");
+        const result = await response.json();
+        for (const revision of document.querySelectorAll('input[name="revision"]')) {
+          revision.value = result.revision;
+        }
+        const total = document.querySelector("[data-wall-watts]");
+        if (total) total.textContent = readableWatts(result.total);
+        for (const cell of document.querySelectorAll("[data-circuit-watts]")) {
+          cell.textContent = readableWatts(result.circuits[cell.dataset.circuitWatts]);
+        }
+        status.textContent = "Potenza aggiornata.";
+      }
+    } catch {
+      status.textContent = "Potenza non aggiornata. Controlla il valore oppure ricarica la pagina.";
+    } finally {
+      running = false;
+    }
+  }
+
   function sync(from, to, factor, key) {
     source.value = key;
     to.value = from.value === "" || !from.validity.valid ? ""
       : Number((from.valueAsNumber * factor).toPrecision(12)).toString();
+    clearTimeout(timer);
+    if (from.value !== "" && from.validity.valid) {
+      status.textContent = "Modifica in corso…";
+      timer = setTimeout(() => { timer = undefined; savePower(); }, 500);
+    } else {
+      timer = undefined;
+      status.textContent = "Inserisci una potenza tra zero e il massimo consentito.";
+    }
   }
+  powerForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearTimeout(timer);
+    savePower();
+  });
+  document.querySelector(".wiring-draft-save")?.addEventListener("submit", async (event) => {
+    if (!running && !timer) return;
+    event.preventDefault();
+    const publisher = event.currentTarget;
+    const submitter = event.submitter;
+    clearTimeout(timer);
+    await savePower();
+    if (running) {
+      status.textContent = "Attendi la conferma della potenza, poi salva il progetto.";
+      return;
+    }
+    timer = undefined;
+    if (!status.textContent.startsWith("Potenza non aggiornata")) publisher.requestSubmit(submitter);
+  });
   cabinet.addEventListener("input", () => sync(cabinet, wall, count, "cabinet"));
   wall.addEventListener("input", () => sync(wall, cabinet, 1 / count, "wall"));
 }

@@ -60,21 +60,28 @@
   <form method="post" class="overview-power-form" action="/projects/{{ project.id }}/wiring#panoramica" data-cabinet-count="{{ cabinet_count }}">
     <input type="hidden" name="token" value="{{ token }}">
     <input type="hidden" name="revision" value="{{ project.revision }}">
+    <input type="hidden" name="action" value="complete_overview">
     <input type="hidden" name="power_source" value="cabinet">
     <div class="fields">
       <label>Potenza massima per cabinet (W)<input name="power" type="number" min="0" max="1000000" step="any" value="{{ wall.power or '' }}"></label>
       <label>Potenza massima LED wall (W)<input name="wall_power" type="number" min="0" max="{{ cabinet_count * 1000000 }}" step="any" value="{{ '%0.12g'|format(wall.power * cabinet_count) if wall.power else '' }}"></label>
     </div>
-    <details class="wiring-control-form">
-      <summary>Risoluzione nativa del cabinet</summary>
+    <p class="muted" id="power-update-status" role="status">I due valori si aggiornano a vicenda.</p>
+    <noscript><button>Aggiorna potenza</button></noscript>
+  </form>
+  <details class="wiring-control-form">
+    <summary>Risoluzione nativa del cabinet</summary>
+    <form method="post" action="/projects/{{ project.id }}/wiring#panoramica">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="revision" value="{{ project.revision }}">
       <div class="fields">
         <label>Pixel nativi orizzontali<input name="px" type="number" min="1" max="1000000" step="1" value="{{ wall.px or '' }}"></label>
         <label>Pixel nativi verticali<input name="py" type="number" min="1" max="1000000" step="1" value="{{ wall.py or '' }}"></label>
       </div>
       {% if wall_result.estimated %}<p class="muted">La risoluzione è stimata. Inserisci entrambi i valori nativi se li conosci.</p>{% endif %}
-    </details>
-    <button name="action" value="complete_overview">{{ 'Aggiorna la bozza' if draft else 'Aggiorna dati tecnici' }}</button>
-  </form>
+      <button name="action" value="complete_overview">Aggiorna pixel nativi</button>
+    </form>
+  </details>
   {% endif %}
 </section>
 <section class="card wiring-pane" id="matrice">
@@ -152,15 +159,13 @@
   <div class="action-row"><a href="wiring/edit?kind=power">Modifica alimentazione</a> {% if diagram.free is defined %}<a href="wiring/free?kind=power">Disegno libero alimentazione</a>{% endif %}</div>
   {% if summary %}
   <p>{{ summary.power_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati</p>
-  {% if summary.total_watts is not none %}
-  <p>Potenza massima dei cabinet <strong>{{ '%g'|format(summary.total_watts) }} W</strong></p>
-  {% endif %}
+    <p>Potenza massima dei cabinet <strong data-wall-watts>{% if summary.total_watts is not none %}{{ '%g'|format(summary.total_watts) }} W{% else %}—{% endif %}</strong></p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Linea</th><th>Potenza massima</th><th>Cabinet</th></tr></thead>
       <tbody>
       {% for group in summary.power %}
-        <tr><td>{% if stored %}<a href="wiring/edit?kind=power&amp;segment={{ group.id }}">{{ group.id }}</a>{% else %}{{ group.id }}{% endif %}</td><td>{% if group.watts is not none %}{{ '%g'|format(group.watts) }} W{% else %}—{% endif %}</td>
+        <tr><td>{% if stored %}<a href="wiring/edit?kind=power&amp;segment={{ group.id }}">{{ group.id }}</a>{% else %}{{ group.id }}{% endif %}</td><td data-circuit-watts="{{ group.id }}">{% if group.watts is not none %}{{ '%g'|format(group.watts) }} W{% else %}—{% endif %}</td>
             <td>{{ cabinet_list(group) }}</td></tr>
       {% endfor %}
       </tbody>

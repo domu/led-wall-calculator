@@ -69,9 +69,6 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .login-panel { max-width: 430px; margin-inline: auto; }
 .login-panel label + label { margin-top: .75rem; }
 
-.copyright { padding: .8rem 1rem 1.4rem; text-align: center; color: #435d56; }
-.contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .35rem; }
-.contact-links span { overflow-wrap: anywhere; }
 .editor-nav { width: auto; margin: .6rem 0 1rem; padding: 0; }
 .editor-nav [aria-current] { font-weight: 750; }
 .wiring-map-scroll { overflow: auto; max-height: 23rem; margin-bottom: 1rem; }
@@ -174,3 +171,10 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 @media (max-width: 520px) { .cabinet-list-button { min-height: 44px; } }
 
 .overview-power-form { margin-top: .8rem; }
+
+.copyright {
+  display: flex; justify-content: flex-end; justify-content: safe flex-end;
+  gap: clamp(.3rem, 1.15vw, 1.2rem); align-items: baseline;
+  padding: .8rem 1rem 1.4rem; overflow-x: auto; white-space: nowrap; color: #435d56;
+}
+.copyright small { font-size: clamp(.63rem, 1.4vw, .82rem); }

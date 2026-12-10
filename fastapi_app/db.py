@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Integer, MetaData, String, Table, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, UniqueConstraint
 
 
 metadata = MetaData()
@@ -38,4 +38,14 @@ users = Table(
     Column("auth_version", Integer, nullable=False),
     Column("csrf_secret", String(64), nullable=False),
     CheckConstraint("role IN ('admin', 'technician', 'commercial')", name="ck_user_role"),
+)
+
+wiring_drafts = Table(
+    "wiring_drafts", metadata,
+    Column("id", String(30), primary_key=True),
+    Column("owner", Integer, ForeignKey("users.id"), nullable=False),
+    Column("expires_at", Integer, nullable=False),
+    Column("revision", Integer, nullable=False),
+    Column("configuration", JSON, nullable=False),
+    Column("wiring", JSON, nullable=True),
 )

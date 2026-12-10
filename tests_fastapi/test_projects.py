@@ -112,12 +112,14 @@ class ProjectTests(unittest.TestCase):
             from_total = client.post(route, data={
                 "token": token, "revision": 4, "action": "complete_overview",
                 "power": 240, "wall_power": 10500, "power_source": "wall",
-            }, auth=self.auth)
+            }, auth=self.auth, headers={"X-LED-Overview": "power"})
             self.assertEqual(from_total.status_code, 200)
-            self.assertIn('name="power" type="number" min="0" max="1000000" step="any" value="300.0"', from_total.text)
-            self.assertIn("600 W", from_total.text)
-            self.assertIn('"segment_id": "S1"', from_total.text)
-            self.assertIn('"segment_id": "AC1"', from_total.text)
+            self.assertEqual(from_total.json(), {"revision": 5, "total": 10500, "circuits": {"AC1": 600}})
+            with TestClient(create_app(self.archive, *self.auth)) as restarted:
+                recovered = restarted.get(route, auth=self.auth)
+                self.assertIn('value="300.0"', recovered.text)
+                self.assertIn('"segment_id": "S1"', recovered.text)
+                self.assertIn('"segment_id": "AC1"', recovered.text)
             saved = client.post(route, data={
                 "token": token, "revision": 5, "name": "Progetto da commerciale", "action": "save_project",
             }, auth=self.auth, follow_redirects=False)

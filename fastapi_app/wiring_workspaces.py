@@ -1,9 +1,12 @@
 import re
 import secrets
 import time
-from threading import Lock
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
+from sqlalchemy import select
+
+from .db import projects, wiring_drafts
 
 
 DRAFT_ID = r"draft-[a-zA-Z0-9_-]{24}"
@@ -11,30 +14,32 @@ DRAFT_SECONDS = 12 * 60 * 60
 
 
 class WiringWorkspaces:
-    """Expose saved projects and private in-memory drafts to the same editors."""
+    """Expose saved projects and private temporary drafts to the same editors."""
 
-    def __init__(self, projects):
-        self.projects = projects
-        self.drafts = {}
-        self.lock = Lock()
+    def __init__(self, project_store):
+        self.projects = project_store
+        self.engine = project_store.engine
 
     def create_draft(self, owner, configuration):
         key = f"draft-{secrets.token_urlsafe(18)}"
-        now = time.monotonic()
-        with self.lock:
-            for expired in [identifier for identifier, (expiry, _, _) in self.drafts.items() if expiry <= now]:
-                self.drafts.pop(expired)
-            self.drafts[key] = (now + DRAFT_SECONDS, owner, {
-                "id": key, "name": "", "customer": "", "notes": "", "is_draft": True,
-                "configuration": configuration.model_dump(), "wiring": None, "revision": 1,
-            })
+        now = int(time.time())
+        with self.engine.begin() as db:
+            db.execute(wiring_drafts.delete().where(wiring_drafts.c.expires_at <= now))
+            db.execute(wiring_drafts.insert().values(
+                id=key, owner=owner, expires_at=now + DRAFT_SECONDS, revision=1,
+                configuration=configuration.model_dump(),
+            ))
         return key
 
-    def _draft(self, key, owner):
-        entry = self.drafts.get(key)
-        if not entry or entry[1] != owner or entry[0] <= time.monotonic():
+    @staticmethod
+    def _draft(db, key, owner):
+        record = db.execute(select(wiring_drafts).where(
+            wiring_drafts.c.id == key, wiring_drafts.c.owner == owner,
+            wiring_drafts.c.expires_at > int(time.time()),
+        )).mappings().one_or_none()
+        if record is None:
             raise HTTPException(404, "Bozza non disponibile. Riapri Area progetto dal calcolatore.")
-        return entry[2]
+        return {**record, "name": "", "customer": "", "notes": "", "is_draft": True}
 
     @staticmethod
     def _project_id(key):
@@ -44,8 +49,8 @@ class WiringWorkspaces:
 
     def get(self, key, owner):
         if re.fullmatch(DRAFT_ID, key):
-            with self.lock:
-                return self._draft(key, owner)
+            with self.engine.connect() as db:
+                return self._draft(db, key, owner)
         record = self.projects.get(self._project_id(key))
         if record is None:
             raise HTTPException(404, "Progetto non trovato.")
@@ -60,18 +65,23 @@ class WiringWorkspaces:
         if not re.fullmatch(DRAFT_ID, key):
             self.projects.save_wiring(self._project_id(key), revision, wiring, configuration=configuration)
             return
-        with self.lock:
-            record = self._draft(key, owner)
+        values = {"wiring": wiring, "revision": revision + 1, "expires_at": int(time.time()) + DRAFT_SECONDS}
+        if configuration is not None:
+            values["configuration"] = configuration
+        with self.engine.begin() as db:
+            db.exec_driver_sql("BEGIN IMMEDIATE")
+            record = self._draft(db, key, owner)
             self._check_revision(record, revision)
-            self.drafts[key] = (time.monotonic() + DRAFT_SECONDS, owner, {
-                **record, "wiring": wiring, "revision": revision + 1,
-                "configuration": configuration if configuration is not None else record["configuration"],
-            })
+            db.execute(wiring_drafts.update().where(wiring_drafts.c.id == key).values(**values))
 
     def publish(self, key, owner, revision, details, configuration):
-        with self.lock:
-            record = self._draft(key, owner)
+        with self.engine.begin() as db:
+            db.exec_driver_sql("BEGIN IMMEDIATE")
+            record = self._draft(db, key, owner)
             self._check_revision(record, revision)
-            project_id = self.projects.save(details, configuration, wiring=record["wiring"])
-            self.drafts.pop(key)
-        return project_id
+            result = db.execute(projects.insert().values(
+                **details.model_dump(), configuration=configuration.model_dump(), wiring=record["wiring"],
+                updated_at=datetime.now(timezone.utc).replace(tzinfo=None), revision=1,
+            ))
+            db.execute(wiring_drafts.delete().where(wiring_drafts.c.id == key))
+            return result.inserted_primary_key[0]

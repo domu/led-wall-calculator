@@ -2,7 +2,7 @@ import hmac
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
@@ -255,11 +255,21 @@ def wiring_router(workspaces, authorize, templates, commercial):
             except ValueError:
                 return page(request, token, record, error="Controlla potenza e pixel nativi. Per la risoluzione indica entrambi i valori.", status=422)
             wiring = record["wiring"]
-            if wiring and wiring["geometry"] == before:
+            plan_is_current = wiring and wiring["geometry"] == before
+            if plan_is_current:
                 # The cabinet positions are unchanged. Reuse the circuits and recalculate their loads.
                 wiring = {**wiring, "geometry": after}
             await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], wiring,
                                     configuration=completed.model_dump())
+            if request.headers.get("X-LED-Overview") == "power":
+                watts = completed.power
+                circuits = wiring["plan"]["power_segments"] if plan_is_current else []
+                return JSONResponse({
+                    "revision": record["revision"] + 1,
+                    "total": watts * after[0] * after[1] if watts else None,
+                    "circuits": {segment["id"]: len(segment["panel_ids"]) * watts if watts else None
+                                 for segment in circuits},
+                }, headers={"Cache-Control": "no-store"})
             return RedirectResponse(f"/projects/{project_id}/wiring#panoramica", status_code=303)
         if action not in {"preview", "save"}:
             raise HTTPException(422, "Azione sconosciuta.")
