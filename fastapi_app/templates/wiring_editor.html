@@ -29,10 +29,6 @@
         <label>Porta principale<select name="main" data-port><option value="">Non assegnata</option></select></label>
         <label>Porta di backup<select name="backup" data-port><option value="">Non assegnata</option></select></label>
       </div>
-      <dl class="metrics wiring-port-load" aria-label="Carico delle porte" aria-live="polite">
-        <div><dt>Pixel del circuito</dt><dd id="circuit-pixels">0 px</dd></div>
-        <div><dt>Utilizzo porta</dt><dd id="ethernet-usage">0%</dd></div>
-      </dl>
     {% else %}
       <label>Punto corrente
         <select name="source">
@@ -45,16 +41,6 @@
       <label class="line-limit">Limite della linea (W)
         <input type="number" name="limit_watts" min="0" step="any" value="{{ values.limit_watts|default('') }}">
       </label>
-      <dl class="metrics wiring-port-load" aria-label="Carico della linea" aria-live="polite">
-        <div>
-          <dt>Potenza totale della linea</dt>
-          <dd id="line-watts">{{ '0 W' if cabinet_watts else 'Potenza per cabinet da impostare' }}</dd>
-        </div>
-        <div>
-          <dt>Carico della linea</dt>
-          <dd id="line-usage">—</dd>
-        </div>
-      </dl>
       {% if not cabinet_watts %}
       <div class="action-row"><a href="/projects/{{ project.id }}/wiring#panoramica">Imposta potenza cabinet</a></div>
       {% endif %}

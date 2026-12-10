@@ -25,6 +25,23 @@
     <section class="wiring-cabinet-selector" aria-labelledby="wall-map-title">
       <h2 id="wall-map-title">Mappa cabinet</h2>
       <p class="muted">Tocca i cabinet nell’ordine desiderato. Quelli già assegnati a un altro circuito sono disabilitati.</p>
+      {% if kind == "network" %}
+        <dl class="metrics wiring-port-load" aria-label="Carico delle porte" aria-live="polite">
+          <div><dt>Pixel del circuito</dt><dd id="circuit-pixels">0 px</dd></div>
+          <div><dt>Utilizzo porta</dt><dd id="ethernet-usage">0%</dd></div>
+        </dl>
+      {% else %}
+        <dl class="metrics wiring-port-load" aria-label="Carico della linea" aria-live="polite">
+          <div>
+            <dt>Potenza totale della linea</dt>
+            <dd id="line-watts">{{ '0 W' if cabinet_watts else 'Potenza per cabinet da impostare' }}</dd>
+          </div>
+          <div>
+            <dt>Carico della linea</dt>
+            <dd id="line-usage">—</dd>
+          </div>
+        </dl>
+      {% endif %}
       <div class="wiring-map-scroll">
         <div class="wiring-map" style="--cols: {{ columns }}">
           {% for panel in panels %}

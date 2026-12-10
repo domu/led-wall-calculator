@@ -79,6 +79,9 @@ class WiringTests(unittest.TestCase):
             self.assertEqual(client.get(editor + "?kind=network").status_code, 401)
             network_editor = client.get(editor + "?kind=network", auth=auth).text
             self.assertIn("Mappa cabinet", network_editor)
+            self.assertLess(network_editor.index('class="wiring-cabinet-selector"'),
+                            network_editor.index('id="circuit-pixels"'))
+            self.assertLess(network_editor.index('id="ethernet-usage"'), network_editor.index('data-cabinet='))
             self.assertLess(network_editor.index('class="project-nav editor-nav wiring-navigation"'),
                             network_editor.index('id="wall-wiring-overview"'))
             self.assertIn(f'href="{path}/wiring" id="wiring-tab-panoramica">Panoramica', network_editor)
@@ -104,6 +107,9 @@ class WiringTests(unittest.TestCase):
             self.assertIn("400 W", client.post(editor + "?kind=power", auth=auth, data=power).text)
             reopened = client.get(editor + "?kind=power&segment=AC1", auth=auth)
             self.assertIn('name="limit_watts" min="0" step="any" value="800.0"', reopened.text)
+            self.assertLess(reopened.text.index('class="wiring-cabinet-selector"'),
+                            reopened.text.index('id="line-watts"'))
+            self.assertLess(reopened.text.index('id="line-usage"'), reopened.text.index('data-cabinet='))
             record = ProjectStore(archive.engine).get(int(path.rsplit("/", 1)[1]))
             plan = record["wiring"]["plan"]
             self.assertTrue(any(point["kind"] == "power" and point["x"] == -0.05 for point in plan["points"]))
