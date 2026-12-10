@@ -71,3 +71,5 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .login-panel label + label { margin-top: .75rem; }
 
 .copyright { padding: .8rem 1rem 1.4rem; text-align: center; color: #435d56; }
+.contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .35rem; }
+.contact-links a { color: #095e50; overflow-wrap: anywhere; }
