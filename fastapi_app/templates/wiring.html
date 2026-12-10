@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Progetto LED wall · LED Wall Calculator{% endblock %}
 {% block content %}
+{% if not draft %}
 <div class="action-row">
-  {% if draft %}<a class="button-link" href="/">Calcolatore</a><a class="button-link" href="/projects">Progetti salvati</a>
-  {% else %}<a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>{% endif %}
-  {% if not draft and can_export_pdf and stored and (summary.network or summary.power) %}
+  <a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>
+  {% if can_export_pdf and stored and (summary.network or summary.power) %}
   <a href="wiring/pdf">Scarica PDF salvato</a>
   {% endif %}
 </div>
+{% endif %}
 {% if draft %}
 <h1 id="progetto-led-wall">Progetto LED wall</h1>
 <p>Rete e alimentazione</p>
