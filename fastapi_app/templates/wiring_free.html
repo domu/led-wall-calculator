@@ -1,5 +1,5 @@
-<section id="disegno-libero" aria-labelledby="disegno-libero-title">
-  <h2 id="disegno-libero-title">Disegno libero {{ 'rete' if kind == 'network' else 'alimentazione' }}</h2>
+<details id="disegno-libero" class="free-drawing-menu">
+  <summary class="button-link">Disegno libero</summary>
 <div class="layout free-layout">
   <section class="card free-map">
     <h2>Mappa LED wall</h2>
@@ -61,4 +61,4 @@
 </div>
 <script id="free-data" type="application/json">{{ free_drawing|tojson }}</script>
 <script type="module" src="{{ url_for('static', path='wiring_free.js').path }}?v={{ asset_versions['wiring_free.js'] }}"></script>
-</section>
+</details>

@@ -62,6 +62,23 @@ class ProjectTests(unittest.TestCase):
             with self.archive.engine.connect() as db:
                 self.assertEqual(db.scalar(select(projects.c.revision)), 2)
 
+    def test_matrix_selection_applies_to_network_editor_without_generating_circuits(self):
+        with TestClient(create_app(self.archive, *self.auth)) as client:
+            draft = client.get("/projects/prepare", auth=self.auth)
+            path = draft.url.path
+            token = re.search(r'name="token" value="([^"]+)"', draft.text).group(1)
+            selection = client.post(path, auth=self.auth, data={
+                "token": token, "revision": 1, "action": "select_controller",
+                "controller": "MCTRL R5", "preset": "horizontal_snake_up", "cabinets_per_line": "",
+            })
+            self.assertEqual(selection.status_code, 200)
+            self.assertIn('value="MCTRL R5" selected', selection.text)
+            self.assertIn('"network": []', selection.text)
+            network = client.get(path + "/edit?kind=network", auth=self.auth)
+            self.assertIn('value="MCTRL R5" selected', network.text)
+            self.assertIn('<summary class="button-link">Disegno libero</summary>', network.text)
+            self.assertNotIn("Cablaggio per circuiti", network.text)
+
     def test_commercial_draft_can_be_previewed_saved_duplicated_and_deleted(self):
         with TestClient(create_app(self.archive, *self.auth)) as client:
             commercial = client.post("/", data={"width": 3.2, "mode": "cover"})
@@ -126,13 +143,13 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(saved.status_code, 303)
             self.assertEqual(saved.headers["location"], "/projects/1/wiring")
             final = client.get(saved.headers["location"], auth=self.auth)
-            self.assertIn("Stampa progetto (PDF)", final.text)
+            self.assertIn("Stampa progetto", final.text)
             self.assertIn('"segment_id": "AC1"', final.text)
             self.assertIn('"segment_id": "S1"', final.text)
             self.assertEqual(client.get(route, auth=self.auth).status_code, 404)
             duplicated = client.post("/projects/1/duplicate", data={"token": token}, auth=self.auth)
             self.assertIn("Progetto da commerciale (copia)", duplicated.text)
-            self.assertIn("Stampa progetto (PDF)", client.get("/projects/2/wiring", auth=self.auth).text)
+            self.assertIn("Stampa progetto", client.get("/projects/2/wiring", auth=self.auth).text)
             confirmation = client.get("/projects/2/delete", auth=self.auth)
             self.assertIn("Confermi la cancellazione", confirmation.text)
             self.assertEqual(client.post("/projects/2/delete", auth=self.auth,

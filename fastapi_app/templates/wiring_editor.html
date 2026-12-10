@@ -3,17 +3,11 @@
 {% block content %}
 <div class="action-row">
   <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Riepilogo {{ "rete" if kind == "network" else "potenza" }}</a>
-  {% if can_export_pdf %}
-  <a class="button-link" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto (PDF)</a>
-  {% endif %}
 </div>
 <h1>{{ 'Editor rete dati' if kind == 'network' else 'Editor alimentazione' }}</h1>
 <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
-<nav class="project-nav editor-nav" aria-label="Modalità di cablaggio">
-  <a href="#cablaggio-circuiti">Cablaggio per circuiti</a>
-  <a href="#disegno-libero">Disegno libero</a>
-</nav>
-<nav id="cablaggio-circuiti" class="project-nav editor-nav" aria-label="Circuiti">
+{% include "wiring_free.html" %}
+<nav class="project-nav editor-nav" aria-label="Circuiti">
   <a href="?kind={{ kind }}">Nuovo circuito</a>
   {% for segment in segments %}
   <a href="?kind={{ kind }}&amp;segment={{ segment.id }}"{% if segment.id == segment_id %} aria-current="page"{% endif %}>{{ segment.id }}</a>
@@ -95,5 +89,4 @@
   "backup": values.backup|default(""), "sources": sources, "networkColors": network_colors
 }|tojson }}</script>
 <script src="{{ url_for('static', path='wiring_editor.js').path }}?v={{ asset_versions.get('wiring_editor.js', '') }}" type="module"></script>
-{% include "wiring_free.html" %}
 {% endblock %}

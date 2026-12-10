@@ -164,7 +164,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             raise HTTPException(404, "Circuito non trovato.")
         if values is None:
             values = {
-                "controller": plan["matrix_model"] or settings.get("controller", ""),
+                "controller": settings.get("controller", plan["matrix_model"] or ""),
                 "preset": current["preset"] if current else "manual",
                 "entry": current["entry_panel_id"] if current else "",
                 "panels": " ".join(current["panel_ids"]) if current else "",
@@ -224,7 +224,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
             plan = edit_segment(plan, layout_for(geometry), kind, segment, values, remove=remove)
         except ValueError as exc:
             return editor(request, token, record, kind, segment, values, str(exc), 422)
-        if plan["matrix_model"]:
+        if kind == "network" and not remove and plan["matrix_model"]:
             settings = {**settings, "controller": plan["matrix_model"]}
         await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings, "geometry": geometry, "plan": plan,

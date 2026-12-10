@@ -6,11 +6,11 @@
 <template><strong>{{ group.id }}</strong><p>{{ group.panels|join(' → ') }}</p></template>
 {% endmacro %}
 {% block content %}
-{% if not draft or can_export_pdf %}
+{% if not draft or (geometry_error and can_export_pdf) %}
 <div class="action-row">
   {% if not draft %}<a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>{% endif %}
-  {% if can_export_pdf %}
-  <a class="button-link" id="print-wiring-pdf" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto (PDF)</a>
+  {% if geometry_error and can_export_pdf %}
+  <a class="button-link" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto</a>
   {% endif %}
 </div>
 {% endif %}
@@ -42,8 +42,8 @@
     <a href="#panoramica" id="wiring-tab-panoramica">Panoramica</a>
     <a href="#matrice" id="wiring-tab-matrice">Matrice</a>
   </div>
-  <a href="/projects/{{ project.id }}/wiring/edit?kind=network">Editor rete dati</a>
-  <a href="/projects/{{ project.id }}/wiring/edit?kind=power">Editor alimentazione</a>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=network">Rete dati</a>
+  <a href="/projects/{{ project.id }}/wiring/edit?kind=power">Alimentazione</a>
 </nav>
 <section class="card wiring-pane" id="panoramica">
   <h2>Panoramica</h2>
@@ -87,7 +87,7 @@
   {% endif %}
 </section>
 <section class="card wiring-pane" id="matrice">
-  <form method="post" class="wiring-control-form" action="/projects/{{ project.id }}/wiring#matrice">
+  <form method="post" class="wiring-control-form" id="matrix-form" action="/projects/{{ project.id }}/wiring#matrice">
     <h2>Matrice e generazione automatica</h2>
     <input type="hidden" name="token" value="{{ token }}">
     <input type="hidden" name="revision" value="{{ project.revision }}">
@@ -111,12 +111,19 @@
              value="{{ values.cabinets_per_line or '' }}">
     </label>
     <p class="muted">Inserisci il limite previsto dal produttore per la configurazione usata.</p>
-    {% if draft %}
-    <button name="action" value="preview">Genera schema in bozza</button>
-    {% else %}
-    <button name="action" value="preview">Calcola schema</button>
-    <button name="action" value="save">Salva schema automatico</button>
-    {% endif %}
+    <div class="action-row matrix-actions">
+      {% if draft %}
+      <button name="action" value="preview">Genera schema in bozza</button>
+      {% else %}
+      <button name="action" value="preview">Calcola schema</button>
+      <button name="action" value="save">Salva schema automatico</button>
+      {% endif %}
+      {% if can_export_pdf %}
+      <a class="button-link" id="print-wiring-pdf" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto</a>
+      {% endif %}
+    </div>
+    <button id="select-controller" name="action" value="select_controller" formnovalidate hidden>Imposta matrice</button>
+    <noscript><button name="action" value="select_controller" formnovalidate>Imposta matrice</button></noscript>
     {% if project.wiring %}<p class="muted">Applicare lo schema automatico sostituisce i circuiti presenti.</p>{% endif %}
   </form>
   {% if summary and summary.usage %}

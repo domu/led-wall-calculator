@@ -19,11 +19,11 @@ class FreeWiringTests(unittest.TestCase):
         with TestClient(create_app(archive, *auth)) as client:
             response = client.get("/projects/prepare?width=4&power=200", auth=auth)
             draft = response.url.path
-            self.assertIn(f'href="{draft}/edit?kind=network">Editor rete dati', response.text)
-            self.assertIn(f'href="{draft}/edit?kind=power">Editor alimentazione', response.text)
+            self.assertIn(f'href="{draft}/edit?kind=network">Rete dati', response.text)
+            self.assertIn(f'href="{draft}/edit?kind=power">Alimentazione', response.text)
             self.assertNotIn("Riepilogo rete", response.text)
             self.assertNotIn("Riepilogo potenza", response.text)
-            self.assertIn("Stampa progetto (PDF)", response.text)
+            self.assertIn("Stampa progetto", response.text)
             pdf = client.get(draft + "/pdf", auth=auth)
             self.assertEqual(pdf.status_code, 200)
             self.assertIn(b"Bozza non salvata", pdf.content)
@@ -80,7 +80,7 @@ class FreeWiringTests(unittest.TestCase):
             saved = client.post(draft, auth=auth, data={
                 "token": token, "revision": 4, "action": "save_project", "name": "Disegno libero prova",
             })
-            self.assertIn("Stampa progetto (PDF)", saved.text)
+            self.assertIn("Stampa progetto", saved.text)
             pdf = client.get(saved.url.path + "/pdf", auth=auth)
             self.assertEqual(pdf.status_code, 200)
             self.assertTrue(pdf.content.startswith(b"%PDF-"))

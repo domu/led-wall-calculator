@@ -1,5 +1,8 @@
 import {diagramPosition, paintGrid, paintNetworkPath, paintPath, paintPoint} from "./wiring_diagram.js?v=network-colors";
 
+const drawingMenu = document.querySelector("#disegno-libero");
+if (location.hash === "#disegno-libero") drawingMenu.open = true;
+
 const data = JSON.parse(document.querySelector("#free-data").textContent);
 const canvas = document.querySelector("#free-map");
 const ctx = canvas.getContext("2d");

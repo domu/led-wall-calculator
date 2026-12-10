@@ -67,6 +67,11 @@ for (const button of document.querySelectorAll("[data-cabinet-list]")) {
   });
 }
 
+const matrixForm = document.querySelector("#matrix-form");
+matrixForm.elements.controller.addEventListener("change", () => {
+  matrixForm.requestSubmit(document.querySelector("#select-controller"));
+});
+
 const powerForm = document.querySelector(".overview-power-form");
 if (powerForm) {
   const count = Number(powerForm.dataset.cabinetCount);
@@ -137,6 +142,13 @@ if (powerForm) {
   powerForm.addEventListener("submit", (event) => {
     event.preventDefault();
     flushPower();
+  });
+  matrixForm.addEventListener("submit", async (event) => {
+    if (!saving && !timer) return;
+    event.preventDefault();
+    const submitter = event.submitter;
+    await flushPower();
+    matrixForm.requestSubmit(submitter);
   });
   document.querySelector("#print-wiring-pdf")?.addEventListener("click", async (event) => {
     if (!saving && !timer) return;

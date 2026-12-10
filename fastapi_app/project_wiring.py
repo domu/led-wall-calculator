@@ -296,6 +296,24 @@ def wiring_router(workspaces, authorize, templates, commercial):
                                  for segment in circuits},
                 }, headers={"Cache-Control": "no-store"})
             return RedirectResponse(f"/projects/{project_id}/wiring#panoramica", status_code=303)
+        if action == "select_controller":
+            controller = values["controller"]
+            if controller not in CONTROLLERS and controller != "":
+                return page(request, token, record, values, error="Scegli una matrice disponibile.", status=422)
+            geometry, plan, settings = load_editor(record)
+            settings = {**settings, "controller": controller}
+            if values["preset"] in PRESETS:
+                settings["preset"] = values["preset"]
+            limit = values["cabinets_per_line"]
+            if limit == "":
+                settings["cabinets_per_line"] = ""
+            elif isinstance(limit, str) and limit.isascii() and limit.isdecimal() and len(limit) <= 4:
+                if 1 <= int(limit) <= MAX_CABINETS:
+                    settings["cabinets_per_line"] = int(limit)
+            wiring = record["wiring"] or {"geometry": geometry, "plan": plan}
+            await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"],
+                                    {**wiring, "settings": settings})
+            return RedirectResponse(f"/projects/{project_id}/wiring#matrice", status_code=303)
         if action not in {"preview", "save"}:
             raise HTTPException(422, "Azione sconosciuta.")
         try:
