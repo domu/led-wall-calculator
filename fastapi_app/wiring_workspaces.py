@@ -56,15 +56,16 @@ class WiringWorkspaces:
         if record["revision"] != revision:
             raise HTTPException(409, "La bozza è stata aggiornata. Riaprila prima di continuare.")
 
-    def save_wiring(self, key, owner, revision, wiring):
+    def save_wiring(self, key, owner, revision, wiring, *, configuration=None):
         if not re.fullmatch(DRAFT_ID, key):
-            self.projects.save_wiring(self._project_id(key), revision, wiring)
+            self.projects.save_wiring(self._project_id(key), revision, wiring, configuration=configuration)
             return
         with self.lock:
             record = self._draft(key, owner)
             self._check_revision(record, revision)
             self.drafts[key] = (time.monotonic() + DRAFT_SECONDS, owner, {
                 **record, "wiring": wiring, "revision": revision + 1,
+                "configuration": configuration if configuration is not None else record["configuration"],
             })
 
     def publish(self, key, owner, revision, details, configuration):

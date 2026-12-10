@@ -98,8 +98,19 @@ class ProjectTests(unittest.TestCase):
             })
             self.assertIn('"segment_id": "AC1"', power.text)
             self.assertIn("Nessun progetto salvato", client.get("/projects", auth=self.auth).text)
+            overview = client.post(route, data={
+                "token": token, "revision": 3, "action": "complete_overview", "power": 240, "px": 300, "py": 250,
+            }, auth=self.auth)
+            self.assertEqual(overview.status_code, 200)
+            self.assertIn("8400 W", overview.text)
+            self.assertIn("480 W", overview.text)
+            self.assertIn("2100 × 1250 px", overview.text)
+            self.assertIn("23.1%", overview.text)
+            self.assertIn('id="cabinet-list-dialog"', overview.text)
+            self.assertIn('"segment_id": "S1"', overview.text)
+            self.assertIn('"segment_id": "AC1"', overview.text)
             saved = client.post(route, data={
-                "token": token, "revision": 3, "name": "Progetto da commerciale", "action": "save_project",
+                "token": token, "revision": 4, "name": "Progetto da commerciale", "action": "save_project",
             }, auth=self.auth, follow_redirects=False)
             self.assertEqual(saved.status_code, 303)
             self.assertEqual(saved.headers["location"], "/projects/1/wiring")

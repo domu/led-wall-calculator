@@ -85,5 +85,5 @@
   "selected": segment_id, "controllers": controllers, "main": values.main|default(""),
   "backup": values.backup|default(""), "sources": sources
 }|tojson }}</script>
-<script src="{{ url_for('static', path='wiring_editor.js').path }}" type="module"></script>
+<script src="{{ url_for('static', path='wiring_editor.js').path }}?v={{ asset_versions.get('wiring_editor.js', '') }}" type="module"></script>
 {% endblock %}

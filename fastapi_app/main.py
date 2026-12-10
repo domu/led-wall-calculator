@@ -64,7 +64,7 @@ def create_app(archive=None, username=None, password=None):
     templates = Jinja2Templates(directory=APP_DIR / "templates")
     asset_versions = {
         name: sha256((APP_DIR / "static" / name).read_bytes()).hexdigest()[:12]
-        for name in ("style.css", "calculator.js", "wiring_overview.js", "wiring_free.js")
+        for name in ("style.css", "calculator.js", "wiring_overview.js", "wiring_free.js", "wiring_editor.js")
     }
     templates.env.globals["asset_versions"] = asset_versions
     authorize, require_admin, require_pdf = configure_access(app, templates, accounts)

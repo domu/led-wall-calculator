@@ -195,7 +195,7 @@ def wiring_router(workspaces, authorize, templates, commercial):
             "error": error, "stale": stale, "geometry_error": geometry_error, "diagram": diagram,
             "stored": saved and not stale and summary and summary["plan"] == saved["plan"],
             "draft": record.get("is_draft"), "wall_result": calculate(configuration),
-            "wall": configuration,
+            "wall": configuration, "overview_editable": True,
         }, status_code=status, headers={"Cache-Control": "no-store"})
 
     def prepare_form(request, inputs):
@@ -230,6 +230,7 @@ def wiring_router(workspaces, authorize, templates, commercial):
             details = {key: str(form.get(key, "")) for key in ProjectDetails.model_fields}
             revision = form.get("revision")
             action = form.get("action")
+            updates = {key: form[key] for key in ("power", "px", "py") if form.get(key) not in ("", None)}
         owner = request.state.user["id"]
         record = await run_in_threadpool(workspaces.get, project_id, owner)
         if revision != str(record["revision"]):
@@ -242,6 +243,20 @@ def wiring_router(workspaces, authorize, templates, commercial):
                 return page(request, token, {**record, **details}, error="Indica un nome valido per il progetto.", status=422)
             key = await run_in_threadpool(workspaces.publish, project_id, owner, record["revision"], project, configuration)
             return RedirectResponse(f"/projects/{key}/wiring", status_code=303)
+        if action == "complete_overview":
+            try:
+                completed = WallInput.model_validate({**configuration.model_dump(), **updates})
+                before = wall_geometry(configuration)
+                after = wall_geometry(completed)
+            except ValueError:
+                return page(request, token, record, error="Controlla potenza e pixel nativi. Per la risoluzione indica entrambi i valori.", status=422)
+            wiring = record["wiring"]
+            if wiring and wiring["geometry"] == before:
+                # The cabinet positions are unchanged. Reuse the circuits and recalculate their loads.
+                wiring = {**wiring, "geometry": after}
+            await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], wiring,
+                                    configuration=completed.model_dump())
+            return RedirectResponse(f"/projects/{project_id}/wiring#panoramica", status_code=303)
         if action not in {"preview", "save"}:
             raise HTTPException(422, "Azione sconosciuta.")
         try:

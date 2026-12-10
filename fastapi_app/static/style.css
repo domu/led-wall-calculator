@@ -162,3 +162,13 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .free-form [aria-pressed="true"] { background: #d3eee3; outline: 2px solid #076451; }
 .free-form button:disabled { opacity: .5; cursor: default; }
 .free-form #free-error[hidden] { display: none; }
+.wiring-usage-table { table-layout: fixed; }
+.wiring-usage-table th, .wiring-usage-table td { overflow-wrap: anywhere; }
+.cabinet-list-button { margin: 0; min-height: 36px; min-width: 36px; padding: .2rem .4rem; }
+#cabinet-list-dialog {
+  width: min(520px, calc(100% - 2rem)); max-height: 70vh; border: 1px solid var(--line);
+  border-radius: .75rem; padding: 1rem; color: inherit;
+}
+#cabinet-list-dialog::backdrop { background: rgb(19 49 46 / .55); }
+#cabinet-list-content { overflow-wrap: anywhere; }
+@media (max-width: 520px) { .cabinet-list-button { min-height: 44px; } }

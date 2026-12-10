@@ -50,23 +50,38 @@ for (const button of cabinetButtons) {
 form.elements.panels.addEventListener("input", updateSelection);
 
 if (data.kind === "network") {
+  const selects = [...form.querySelectorAll("[data-port]")];
+  const occupied = new Set(data.paths.filter((path) => path.segment_id !== data.selected)
+    .flatMap((path) => {
+      const match = /^(ETH|OPT) (\d+)$/.exec(path.port_label);
+      return match ? [(match[1] === "ETH" ? "ethernet:" : "optical:") + match[2]] : [];
+    }));
+
   function loadPorts(initial) {
     const controller = data.controllers[form.elements.controller.value];
-    for (const select of form.querySelectorAll("[data-port]")) {
-      const current = initial ? data[select.name] : select.value;
+    const current = Object.fromEntries(selects.map((select) => [
+      select.name, initial ? data[select.name] : select.value,
+    ]));
+    for (const select of selects) {
+      const other = select.name === "main" ? current.backup : current.main;
       select.replaceChildren(new Option("Non assegnata", ""));
       if (!controller) continue;
       for (const [kind, label] of [["ethernet", "ETH"], ["optical", "OPT"]]) {
         for (let port = 1; port <= controller[kind + "_ports"]; port++) {
           const value = kind + ":" + port;
-          select.add(new Option(label + " " + port, value, false, value === current));
+          if (!occupied.has(value) && value !== other) {
+            select.add(new Option(label + " " + port, value, false, value === current[select.name]));
+          }
         }
       }
     }
   }
+
   form.elements.controller.addEventListener("change", () => loadPorts(false));
+  for (const select of selects) select.addEventListener("change", () => loadPorts(false));
   loadPorts(true);
 }
+
 updateSelection();
 
 const waypointTool = document.querySelector("#wiring-add-waypoint");

@@ -77,12 +77,14 @@ class ProjectStore:
                 raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di cancellarlo.")
 
 
-    def save_wiring(self, project_id, revision, wiring):
+    def save_wiring(self, project_id, revision, wiring, *, configuration=None):
+        values = {"wiring": wiring, "updated_at": datetime.now(timezone.utc).replace(tzinfo=None)}
+        if configuration is not None:
+            values["configuration"] = configuration
         with self.engine.begin() as db:
             updated = db.execute(projects.update().where(
                 projects.c.id == project_id, projects.c.revision == revision, projects.c.deleted_at.is_(None),
-            ).values(wiring=wiring, revision=projects.c.revision + 1,
-                     updated_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+            ).values(**values, revision=projects.c.revision + 1))
             if updated.rowcount != 1:
                 raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
 

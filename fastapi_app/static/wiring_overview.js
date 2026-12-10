@@ -11,7 +11,7 @@ for (const path of data.power) {
   paintPath(ctx, path.points, "#ff9d89", true);
 }
 
-for (const path of data.free) {
+for (const path of data.free || []) {
   paintPath(ctx, path.points, path.kind === "network" ? "#57cfff" : "#ff9d89", path.kind === "power");
 }
 
@@ -56,3 +56,12 @@ function activateFromUrl() {
 }
 activateFromUrl();
 window.addEventListener("hashchange", activateFromUrl);
+
+const cabinetDialog = document.querySelector("#cabinet-list-dialog");
+const cabinetContent = document.querySelector("#cabinet-list-content");
+for (const button of document.querySelectorAll("[data-cabinet-list]")) {
+  button.addEventListener("click", () => {
+    cabinetContent.replaceChildren(button.nextElementSibling.content.cloneNode(true));
+    cabinetDialog.showModal();
+  });
+}

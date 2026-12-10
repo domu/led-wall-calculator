@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Progetto LED wall · LED Wall Calculator{% endblock %}
+{% macro cabinet_list(group) %}
+<button type="button" class="secondary-button cabinet-list-button" data-cabinet-list
+        aria-label="Mostra i {{ group.panels|length }} cabinet di {{ group.id }}">{{ group.panels|length }}</button>
+<template><strong>{{ group.id }}</strong><p>{{ group.panels|join(' → ') }}</p></template>
+{% endmacro %}
 {% block content %}
 {% if not draft %}
 <div class="action-row">
   <a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>
-  {% if can_export_pdf and stored and (summary.network or summary.power or diagram.free) %}
+  {% if can_export_pdf and stored and (summary.network or summary.power or diagram.free|default([])) %}
   <a href="wiring/pdf">Scarica PDF salvato</a>
   {% endif %}
 </div>
@@ -26,8 +31,8 @@
           aria-label="Schema LED wall: {{ diagram.columns }} colonne e {{ diagram.rows }} righe"></canvas>
   <p class="diagram-legend">
     <strong>{{ diagram.columns }} × {{ diagram.rows }} cabinet</strong>
-    {% if diagram.network or diagram.free|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
-    {% if diagram.power or diagram.free|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
+    {% if diagram.network or diagram.free|default([])|selectattr('kind','equalto','network')|list %}<span><i class="legend-line network"></i> Rete dati</span>{% endif %}
+    {% if diagram.power or diagram.free|default([])|selectattr('kind','equalto','power')|list %}<span><i class="legend-line power"></i> Alimentazione</span>{% endif %}
   </p>
   <script id="wall-diagram-data" type="application/json">{{ diagram|tojson }}</script>
   <script src="{{ url_for('static', path='wiring_overview.js').path }}?v={{ asset_versions['wiring_overview.js'] }}" type="module"></script>
@@ -45,7 +50,25 @@
     <div><dt>Cabinet</dt><dd>{{ wall.cw }} × {{ wall.ch }} mm · P{{ wall.pitch }}</dd></div>
     <div><dt>Risoluzione</dt><dd>{{ wall_result.resolution_x }} × {{ wall_result.resolution_y }} px</dd></div>
     <div><dt>Ambiente</dt><dd>{{ wall.environment }}</dd></div>
+    <div><dt>Potenza massima per cabinet</dt><dd>{% if wall.power %}{{ '%g'|format(wall.power) }} W{% else %}Da inserire{% endif %}</dd></div>
+    <div><dt>Potenza massima LED wall</dt><dd>{% if wall.power %}{{ '%g'|format(wall.power * wall_result.nx * wall_result.ny) }} W{% else %}Da calcolare{% endif %}</dd></div>
   </dl>
+  {% if overview_editable %}
+  <details class="wiring-control-form" {% if not wall.power %}open{% endif %}>
+    <summary>Dati tecnici del cabinet</summary>
+    <form method="post" action="/projects/{{ project.id }}/wiring#panoramica">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="revision" value="{{ project.revision }}">
+      <div class="fields">
+        <label>Potenza massima per cabinet (W)<input name="power" type="number" min="0" max="1000000" step="any" value="{{ wall.power or '' }}"></label>
+        <label>Pixel nativi orizzontali<input name="px" type="number" min="1" max="1000000" step="1" value="{{ wall.px or '' }}"></label>
+        <label>Pixel nativi verticali<input name="py" type="number" min="1" max="1000000" step="1" value="{{ wall.py or '' }}"></label>
+      </div>
+      {% if wall_result.estimated %}<p class="muted">La risoluzione è stimata. Inserisci entrambi i valori nativi se li conosci.</p>{% endif %}
+      <button name="action" value="complete_overview">{{ 'Aggiorna la bozza' if draft else 'Aggiorna dati tecnici' }}</button>
+    </form>
+  </details>
+  {% endif %}
 </section>
 <section class="card wiring-pane" id="matrice">
   <form method="post" class="wiring-control-form" action="/projects/{{ project.id }}/wiring#matrice">
@@ -95,20 +118,21 @@
 </section>
 <section class="card wiring-pane" id="rete">
   <h2>Rete dati</h2>
-  <div class="action-row"><a href="wiring/edit?kind=network">Modifica rete dati</a> <a href="wiring/free?kind=network">Disegno libero rete</a></div>
+  <div class="action-row"><a href="wiring/edit?kind=network">Modifica rete dati</a> {% if diagram.free is defined %}<a href="wiring/free?kind=network">Disegno libero rete</a>{% endif %}</div>
   {% if summary %}
   <p>{{ summary.network_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati · {{ capacity }} pixel per porta Ethernet</p>
   {% for warning in summary.warnings %}<p class="notice">{{ warning }}</p>{% endfor %}
   {% if summary.network %}
   <div class="table-wrap">
-    <table>
-      <thead><tr><th>Segmento</th><th>Porta</th><th>Pixel</th><th>Cabinet</th></tr></thead>
+    <table class="wiring-usage-table">
+      <thead><tr><th>Segmento</th><th>Porta</th><th>Pixel</th><th>Utilizzo ETH</th><th>Cabinet</th></tr></thead>
       <tbody>
       {% for group in summary.network %}
         <tr><td>{% if stored %}<a href="wiring/edit?kind=network&amp;segment={{ group.id }}">{{ group.id }}</a>{% else %}{{ group.id }}{% endif %}</td><td>
             {% for port in group.ports %}{{ 'OPT' if port.port_type == 'optical' else 'ETH' }} {{ port.port }} {{ port.role }}{% if not loop.last %}<br>{% endif %}{% else %}Non assegnata{% endfor %}
             </td><td>{{ group.pixels }}</td>
-            <td><details><summary>{{ group.panels|length }}</summary>{{ group.panels|join(' → ') }}</details></td></tr>
+            <td>{% if group.ports|selectattr('port_type','equalto','ethernet')|list %}{{ '%.1f'|format(group.pixels * 100 / capacity) }}%{% else %}—{% endif %}</td>
+            <td>{{ cabinet_list(group) }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -118,7 +142,7 @@
 </section>
 <section class="card wiring-pane" id="potenza">
   <h2>Alimentazione</h2>
-  <div class="action-row"><a href="wiring/edit?kind=power">Modifica alimentazione</a> <a href="wiring/free?kind=power">Disegno libero alimentazione</a></div>
+  <div class="action-row"><a href="wiring/edit?kind=power">Modifica alimentazione</a> {% if diagram.free is defined %}<a href="wiring/free?kind=power">Disegno libero alimentazione</a>{% endif %}</div>
   {% if summary %}
   <p>{{ summary.power_covered }} / {{ summary.nx * summary.ny }} cabinet assegnati</p>
   {% if summary.total_watts is not none %}
@@ -130,13 +154,18 @@
       <tbody>
       {% for group in summary.power %}
         <tr><td>{% if stored %}<a href="wiring/edit?kind=power&amp;segment={{ group.id }}">{{ group.id }}</a>{% else %}{{ group.id }}{% endif %}</td><td>{% if group.watts is not none %}{{ '%g'|format(group.watts) }} W{% else %}—{% endif %}</td>
-            <td><details><summary>{{ group.panels|length }}</summary>{{ group.panels|join(' → ') }}</details></td></tr>
+            <td>{{ cabinet_list(group) }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}<p class="muted">Apri l’editor manuale o genera i circuiti dalla scheda Matrice.</p>{% endif %}
 </section>
+<dialog id="cabinet-list-dialog" aria-labelledby="cabinet-list-title">
+  <h2 id="cabinet-list-title">Cabinet del circuito</h2>
+  <div id="cabinet-list-content"></div>
+  <form method="dialog"><button class="secondary-button">Chiudi</button></form>
+</dialog>
 {% if draft %}
 <form method="post" class="card wiring-draft-save" action="/projects/{{ project.id }}/wiring">
   <h2>Salva progetto</h2>
