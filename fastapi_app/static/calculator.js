@@ -72,41 +72,51 @@ function paintSummary() {
 
 paintSummary();
 
-if (form.getAttribute("action") === "/") {
-  let timer;
-  let request;
-  let sequence = 0;
-  function scheduleCalculation() {
-    clearTimeout(timer);
-    request?.abort();
-    const current = ++sequence;
-    const status = document.querySelector("#recalculation-status");
-    if (!form.checkValidity()) {
-      status.textContent = "Controlla i valori inseriti. Il riepilogo mostra l’ultimo calcolo valido.";
-      return;
-    }
-    status.textContent = "Aggiornamento…";
-    timer = setTimeout(async () => {
-      request = new AbortController();
-      try {
-        const response = await fetch("/", {
-          method: "POST", body: new URLSearchParams(new FormData(form)), signal: request.signal,
-        });
-        const page = new DOMParser().parseFromString(await response.text(), "text/html");
-        if (current !== sequence) return;
-        const summary = page.querySelector("#wall-summary");
-        if (!summary) throw new Error("Riepilogo assente");
-        document.querySelector("#wall-summary").replaceWith(summary);
-        summary.querySelector("#recalculation-status").textContent =
-          page.querySelector(".notice[role=alert]")?.textContent || "";
-        paintSummary();
-      } catch (error) {
-        if (current === sequence && error.name !== "AbortError") {
-          status.textContent = "Aggiornamento non riuscito. Riprova con Calcola.";
-        }
-      }
-    }, 350);
+let timer;
+let request;
+let sequence = 0;
+const calculationFields = new Set([
+  "preset", "environment", "maintenance", "width", "height", "cw", "ch", "pitch",
+  "mode", "native", "px", "py", "power", "fraction", "hours", "tariff",
+]);
+
+function scheduleCalculation(event) {
+  if (!calculationFields.has(event.target.name)) return;
+  clearTimeout(timer);
+  request?.abort();
+  const current = ++sequence;
+  const status = document.querySelector("#recalculation-status");
+  const invalid = [...form.elements].some((field) =>
+    calculationFields.has(field.name) && field.willValidate && !field.validity.valid);
+  if (invalid) {
+    status.textContent = "Controlla i valori inseriti. Il riepilogo mostra l’ultimo calcolo valido.";
+    return;
   }
-  form.addEventListener("input", scheduleCalculation);
-  form.addEventListener("change", scheduleCalculation);
+  status.textContent = "Aggiornamento…";
+  timer = setTimeout(async () => {
+    request = new AbortController();
+    try {
+      const inputs = new URLSearchParams();
+      for (const [name, value] of new FormData(form)) {
+        if (calculationFields.has(name)) inputs.append(name, value);
+      }
+      const response = await fetch("/", {
+        method: "POST", headers: {"X-LED-Partial": "summary", "Cache-Control": "no-cache"},
+        body: inputs, signal: request.signal,
+      });
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (current !== sequence) return;
+      const summary = page.querySelector("#wall-summary");
+      if (!summary) throw new Error("Riepilogo assente");
+      document.querySelector("#wall-summary").replaceWith(summary);
+      paintSummary();
+    } catch (error) {
+      if (current === sequence && error.name !== "AbortError") {
+        status.textContent = "Aggiornamento non riuscito. Riprova con Calcola.";
+      }
+    }
+  }, 300);
 }
+
+form.addEventListener("input", scheduleCalculation);
+form.addEventListener("change", scheduleCalculation);

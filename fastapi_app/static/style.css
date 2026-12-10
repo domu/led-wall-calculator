@@ -71,7 +71,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 
 .copyright { padding: .8rem 1rem 1.4rem; text-align: center; color: #435d56; }
 .contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .35rem; }
-.contact-links a { color: #095e50; overflow-wrap: anywhere; }
+.contact-links span { overflow-wrap: anywhere; }
 .editor-nav { width: auto; margin: .6rem 0 1rem; padding: 0; }
 .editor-nav [aria-current] { font-weight: 750; }
 .wiring-map-scroll { overflow: auto; max-height: 23rem; margin-bottom: 1rem; }
@@ -93,7 +93,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 @media (max-width: 780px) {
   .wiring-editor-layout section { grid-row: 1; }
 }
-.top nav a, main a[href], .contact-links a {
+.top nav a, main a[href] {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 36px; border: 1px solid #aebfb7; border-radius: .4rem;
   padding: .36rem .68rem; background: #edf5f0; color: #075646;
@@ -103,7 +103,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .top nav .brand { background: transparent; border-color: transparent; padding-left: 0; justify-content: flex-start; }
 .top nav a[aria-current="page"], main a.primary { color: white; border-color: #076451; background: #076451; }
 main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; background: #fff0ef; }
-.top nav a:hover, main a[href]:hover, .contact-links a:hover { filter: brightness(.92); }
+.top nav a:hover, main a[href]:hover { filter: brightness(.92); }
 .user-indicator { color: #e5f4ed; font-size: .88rem; padding: .35rem .15rem; overflow-wrap: anywhere; }
 .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .action-row button { width: auto; margin: 0; }
@@ -117,7 +117,7 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 #recalculation-status:empty { display: none; }
 @media (max-width: 520px) {
   .profile-identity { grid-template-columns: 1fr; }
-  .top nav a, main a[href], .contact-links a { min-height: 44px; }
+  .top nav a, main a[href] { min-height: 44px; }
   .top nav { gap: .35rem; }
 }
 @media (max-width: 640px) {
@@ -128,3 +128,6 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
   .records-table td:first-child { font-weight: 750; }
   .records-table td[data-label]::before { content: attr(data-label) " · "; color: #435d56; }
 }
+
+.calculator-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: 1rem; }
+.calculator-actions button { min-height: 44px; margin: 0; width: 100%; }

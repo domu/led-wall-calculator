@@ -35,10 +35,25 @@ class FastAPITests(unittest.TestCase):
     def test_assets_reuse_the_browser_origin_behind_an_https_proxy(self):
         for route in ("/", "/panels"):
             page = self.client.get(route, auth=self.auth, headers={"Host": "led-wall.example.test"})
-            self.assertIn('href="/static/style.css"', page.text)
+            self.assertIn('href="/static/style.css?v=', page.text)
             self.assertNotIn("http://led-wall.example.test/static/", page.text)
         page = self.client.get("/")
-        self.assertIn('src="/static/calculator.js"', page.text)
+        self.assertIn('src="/static/calculator.js?v=', page.text)
+
+    def test_live_summary_has_only_results_and_reports_invalid_input(self):
+        headers = {"X-LED-Partial": "summary"}
+        response = self.client.post("/", data={"width": "5"}, headers=headers)
+        self.assertIn("2000 × 1000 px", response.text)
+        self.assertIn("Ultima modifica", response.text)
+        self.assertNotIn('id="wall-form"', response.text)
+        invalid = self.client.post("/", data={"pitch": "abc"}, headers=headers)
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn("Controlla i valori numerici", invalid.text)
+        self.assertNotIn("calculated-at", invalid.text)
+        page = self.client.get("/")
+        self.assertIn("<span>davide.pedrettibiagioni@gmail.com</span>", page.text)
+        self.assertNotIn("mailto:", page.text)
+        self.assertNotIn('href="tel:', page.text)
 
     def test_native_resolution_energy_and_catalog(self):
         response = self.client.post("/api/calculate", json={

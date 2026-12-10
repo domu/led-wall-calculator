@@ -1,0 +1,30 @@
+<section class="card" id="wall-summary" aria-labelledby="results">
+    <h2 id="results">Riepilogo</h2>
+    <p id="recalculation-status" class="muted" role="status">{{ error if request.headers.get("X-LED-Partial") == "summary" and error else "" }}</p>
+    {% if calculated_at %}
+    <p class="muted">Ultima modifica <time class="calculated-at" datetime="{{ calculated_at }}">{{ calculated_at }}</time></p>
+    {% endif %}
+    {% if result %}
+      <dl class="metrics">
+        <div><dt>Cabinet</dt><dd>{{ result.nx }} × {{ result.ny }}</dd></div>
+        <div><dt>Dimensioni effettive</dt><dd>{{ '%.3f'|format(result.width) }} × {{ '%.3f'|format(result.height) }} m</dd></div>
+        <div><dt>Risoluzione</dt><dd>{{ result.resolution_x }} × {{ result.resolution_y }} px</dd></div>
+        <div><dt>Distanza minima</dt><dd>{{ '%.2f'|format(result.minimum_distance) }} m</dd></div>
+      </dl>
+      {% if result.estimated %}<p class="muted">Risoluzione stimata. Verifica i pixel nativi del produttore.</p>{% endif %}
+      {% if result.product %}<p>Prodotto corrispondente <strong>{{ result.product }}</strong></p>{% endif %}
+      {% if values.power|float > 0 %}<p>Stima annua (365 giorni) <strong>{{ '%.0f'|format(result.kwh) }} kWh · € {{ '%.2f'|format(result.cost) }}</strong></p>{% endif %}
+      <h3>Confronto con monitor standard</h3>
+      <p>Diagonale equivalente <strong>{{ '%.1f'|format(result.diagonal) }}″</strong></p>
+      <canvas id="comparison" width="640" height="320" aria-label="Confronto in scala del LED wall con i monitor elencati nella tabella"></canvas>
+      <script id="wall-data" type="application/json">{{ result|tojson }}</script>
+      <table>
+        <thead><tr><th>Monitor</th><th>Dimensioni (m)</th><th>Rapporto area LED / monitor</th></tr></thead>
+        <tbody>{% for monitor in result.monitors %}
+          <tr><td>{{ monitor.inches }}″</td><td>{{ '%.3f'|format(monitor.width) }} × {{ '%.3f'|format(monitor.height) }}</td><td>{{ '%.2f'|format(monitor.ratio) }}×</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    {% else %}
+      <p class="muted">Modifica i dati e calcola le dimensioni del LED wall.</p>
+    {% endif %}
+  </section>

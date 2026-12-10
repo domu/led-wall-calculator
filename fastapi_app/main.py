@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import hmac
+from hashlib import sha256
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -54,10 +55,16 @@ def create_app(archive=None, username=None, password=None):
     app = FastAPI(title="LED Wall Calculator", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
     templates = Jinja2Templates(directory=APP_DIR / "templates")
+    asset_versions = {
+        name: sha256((APP_DIR / "static" / name).read_bytes()).hexdigest()[:12]
+        for name in ("style.css", "calculator.js")
+    }
+    templates.env.globals["asset_versions"] = asset_versions
     authorize = configure_access(app, templates, username, password)
 
     def commercial(request, values, result=None, error=None, status=200, project=None):
-        return templates.TemplateResponse(request, "commercial.html", {
+        partial = request.headers.get("X-LED-Partial") == "summary"
+        return templates.TemplateResponse(request, "wall_summary.html" if partial else "commercial.html", {
             "values": {**WallInput().model_dump(), **values}, "result": result, "error": error, "products": PUBLIC_PRODUCTS,
             "maintenance_options": MAINTENANCE, "project": project,
             "calculated_at": datetime.now(timezone.utc).isoformat(timespec="seconds") if result else None,
