@@ -9,13 +9,16 @@ paintWiringPaths(ctx, diagramPaths(data));
 const links = [...document.querySelectorAll('.wiring-navigation a[href^="#"]')];
 const panes = [...document.querySelectorAll(".wiring-pane")];
 
+const summaryPanes = ["rete", "potenza"];
+
 function activate(paneId) {
+  const activeSection = summaryPanes.includes(paneId) ? "riepilogo" : paneId;
   for (const link of links) {
-    if (link.hash === "#" + paneId) link.setAttribute("aria-current", "location");
+    if (link.hash === "#" + activeSection) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
   }
   for (const pane of panes) {
-    pane.hidden = pane.id !== paneId && !(paneId === "riepilogo" && ["rete", "potenza"].includes(pane.id));
+    pane.hidden = pane.id !== paneId && !(paneId === "riepilogo" && summaryPanes.includes(pane.id));
   }
 }
 
@@ -52,6 +55,7 @@ matrixForm.elements.controller.addEventListener("change", () => {
 const powerForm = document.querySelector(".overview-power-form");
 if (powerForm) {
   const count = Number(powerForm.dataset.cabinetCount);
+  const powerEndpoint = powerForm.getAttribute("action");
   const cabinet = powerForm.elements.power;
   const wall = powerForm.elements.wall_power;
   const source = powerForm.elements.power_source;
@@ -79,7 +83,7 @@ if (powerForm) {
         }
         dirty = false;
         status.textContent = "Aggiornamento…";
-        const response = await fetch(powerForm.action, {
+        const response = await fetch(powerEndpoint, {
           method: "POST", headers: {"X-LED-Overview": "power"},
           body: new URLSearchParams(new FormData(powerForm)),
         });

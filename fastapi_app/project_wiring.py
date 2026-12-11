@@ -333,6 +333,6 @@ def wiring_router(workspaces, authorize, templates, commercial):
         await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings.model_dump(), "geometry": geometry, "plan": summary["plan"],
         })
-        return RedirectResponse(f"/projects/{project_id}/wiring#rete", status_code=303)
+        return RedirectResponse(f"/projects/{project_id}/wiring#riepilogo", status_code=303)
 
     return router

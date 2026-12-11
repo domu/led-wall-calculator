@@ -78,6 +78,19 @@ class ProjectTests(unittest.TestCase):
             self.assertIn('value="MCTRL R5" selected', network.text)
             self.assertIn('<summary class="button-link">Disegno libero</summary>', network.text)
             self.assertNotIn("Cablaggio per circuiti", network.text)
+            generated = client.post(path, auth=self.auth, follow_redirects=False, data={
+                "token": token, "revision": 2, "action": "preview", "controller": "MCTRL R5",
+                "preset": "horizontal_snake_up", "cabinets_per_line": 5,
+            })
+            self.assertEqual(generated.headers["location"], path + "#riepilogo")
+            updated = client.post(path, auth=self.auth, headers={"X-LED-Overview": "power"}, data={
+                "token": token, "revision": 3, "action": "complete_overview", "power_source": "cabinet",
+                "power": 240, "wall_power": 9600,
+            })
+            self.assertEqual(updated.status_code, 200)
+            self.assertEqual(updated.json()["circuits"]["AC1"], 1200)
+            power_editor = client.get(path + "/edit?kind=power&segment=AC1", auth=self.auth)
+            self.assertIn('"cabinetWatts": 240.0', power_editor.text)
 
     def test_commercial_draft_can_be_previewed_saved_duplicated_and_deleted(self):
         with TestClient(create_app(self.archive, *self.auth)) as client:
