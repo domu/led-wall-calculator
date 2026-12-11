@@ -71,7 +71,7 @@ textarea { width: 100%; padding: .5rem; border: 1px solid #aebfb7; border-radius
 .editor-nav { width: auto; margin: .6rem 0 1rem; padding: 0; }
 .editor-nav [aria-current] { font-weight: 750; }
 .wiring-map-actions { margin-bottom: .65rem; }
-.wiring-save-status { color: var(--accent); font-weight: 650; }
+.wiring-save-status { flex: 0 0 100%; color: var(--accent); font-weight: 650; }
 .wiring-map-scroll { overflow: auto; max-height: 19rem; }
 .wiring-map { display: grid; grid-template-columns: repeat(var(--cols), minmax(3.2rem, 1fr)); gap: .25rem; }
 .wiring-map .cabinet {
@@ -159,13 +159,15 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 .wiring-navigation a[aria-current] { color: white; border-color: var(--accent); background: var(--accent); }
 .wiring-pane, #riepilogo, #schema-led-wall, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
 .wiring-pane[hidden], #select-controller[hidden], #confirm-remove-trace[hidden] { display: none; }
-.matrix-actions { margin-top: .8rem; align-items: stretch; }
-.matrix-actions > :is(button, a[href]) {
+.wiring-project-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
+.matrix-actions { margin-top: .8rem; }
+.matrix-actions, .wiring-map-actions { align-items: stretch; }
+.matrix-actions > :is(button, a[href]), .wiring-map-actions > button {
   display: inline-flex; flex: 1 1 10rem; align-items: center; justify-content: center;
   min-height: 44px; padding: .6rem .75rem; border-radius: .4rem;
   font: 650 .9rem/1.35 system-ui, sans-serif; text-align: center;
 }
-.matrix-actions > button { border: 1px solid transparent; }
+.matrix-actions > button, .wiring-map-actions > button:not(.danger-button) { border: 1px solid transparent; }
 .free-drawing-menu summary {
   display: list-item; width: fit-content; padding: .6rem 1rem; border-radius: .35rem;
   color: #fff; background: var(--accent);

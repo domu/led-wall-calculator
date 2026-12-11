@@ -7,12 +7,9 @@
 {% endmacro %}
 {% block content %}
 {% include "wiring_project_header.html" %}
-{% if not draft or (geometry_error and can_export_pdf) %}
+{% if geometry_error and can_export_pdf %}
 <div class="action-row">
-  {% if not draft %}<a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>{% endif %}
-  {% if geometry_error and can_export_pdf %}
   <a class="button-link" href="/projects/{{ project.id }}/wiring/pdf">Stampa progetto</a>
-  {% endif %}
 </div>
 {% endif %}
 {% if geometry_error %}<p role="alert" class="notice">{{ geometry_error }}</p>{% endif %}

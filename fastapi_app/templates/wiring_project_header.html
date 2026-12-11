@@ -1,6 +1,11 @@
 <header class="wiring-project-heading">
-  <h1 id="progetto-led-wall">Progetto LED wall</h1>
-  <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+  <div>
+    <h1 id="progetto-led-wall">Progetto LED wall</h1>
+    <p>{{ 'Bozza non salvata' if project.is_draft else project.name }}</p>
+  </div>
+  {% if not project.is_draft %}
+  <a class="button-link" href="/projects/{{ project.id }}">Torna al progetto</a>
+  {% endif %}
 </header>
 {% if diagram %}
 <nav class="project-nav editor-nav wiring-navigation" aria-label="Sezioni del progetto LED wall">
