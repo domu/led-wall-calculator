@@ -6,11 +6,9 @@
 <nav class="project-nav editor-nav wiring-navigation" aria-label="Sezioni del progetto LED wall">
   <a href="{{ '/projects/' ~ project.id ~ '/wiring' if kind else '#panoramica' }}" id="wiring-tab-panoramica">Panoramica</a>
   <a href="{{ '/projects/' ~ project.id ~ '/wiring?view=matrice' if kind else '#matrice' }}" id="wiring-tab-matrice">Matrice</a>
-  <a href="/projects/{{ project.id }}/wiring/edit?kind=network"{% if kind == 'network' %} aria-current="page"{% endif %}>Rete dati</a>
-  <a href="/projects/{{ project.id }}/wiring/edit?kind=power"{% if kind == 'power' %} aria-current="page"{% endif %}>Alimentazione</a>
-  {% if kind %}
-  <a href="/projects/{{ project.id }}/wiring#{{ 'rete' if kind == 'network' else 'potenza' }}">Riepilogo</a>
-  {% endif %}
+  <a data-wiring-editor-link href="/projects/{{ project.id }}/wiring/edit?kind=network"{% if kind == 'network' %} aria-current="page"{% endif %}>Rete dati</a>
+  <a data-wiring-editor-link href="/projects/{{ project.id }}/wiring/edit?kind=power"{% if kind == 'power' %} aria-current="page"{% endif %}>Alimentazione</a>
+  <a href="{{ '/projects/' ~ project.id ~ '/wiring#riepilogo' if kind else '#riepilogo' }}">Riepilogo</a>
 </nav>
 <section id="schema-led-wall" class="card wiring-overview-diagram{% if kind %} wiring-overview-with-selector{% endif %}" aria-labelledby="wall-diagram-title">
   <h2 id="wall-diagram-title">Schema LED wall</h2>
@@ -54,7 +52,9 @@
       {% endif %}
       <div class="action-row wiring-map-actions">
         <button type="submit" form="wiring-editor" name="action" value="save">{{ 'Applica alla bozza' if project.is_draft else 'Salva circuito' }}</button>
+        {% if segment_id %}<button type="button" class="danger-button" id="remove-trace">Rimuovi tracciato</button>{% endif %}
         {% if applied %}<span class="wiring-save-status" role="status">Tracciato applicato alla bozza.</span>{% endif %}
+        {% if removed %}<span class="wiring-save-status" role="status">Tracciato rimosso.</span>{% endif %}
       </div>
       <div class="wiring-map-scroll">
         <div class="wiring-map" style="--cols: {{ columns }}">

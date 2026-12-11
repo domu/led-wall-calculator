@@ -157,8 +157,8 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
   border-bottom: 1px solid var(--line); padding: .5rem 0; gap: .45rem;
 }
 .wiring-navigation a[aria-current] { color: white; border-color: var(--accent); background: var(--accent); }
-.wiring-pane, #schema-led-wall, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
-.wiring-pane[hidden], #select-controller[hidden] { display: none; }
+.wiring-pane, #riepilogo, #schema-led-wall, #wall-wiring-overview, #disegno-libero { scroll-margin-top: 6rem; }
+.wiring-pane[hidden], #select-controller[hidden], #confirm-remove-trace[hidden] { display: none; }
 .matrix-actions { margin-top: .8rem; }
 .free-drawing-menu summary {
   display: list-item; width: fit-content; padding: .6rem 1rem; border-radius: .35rem;

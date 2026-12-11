@@ -14,7 +14,9 @@ function activate(paneId) {
     if (link.hash === "#" + paneId) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
   }
-  for (const pane of panes) pane.hidden = pane.id !== paneId;
+  for (const pane of panes) {
+    pane.hidden = pane.id !== paneId && !(paneId === "riepilogo" && ["rete", "potenza"].includes(pane.id));
+  }
 }
 
 for (const link of links) {
@@ -27,7 +29,7 @@ for (const link of links) {
 }
 function activateFromUrl() {
   const view = location.hash.slice(1) || new URLSearchParams(location.search).get("view");
-  activate(panes.some((pane) => pane.id === view) ? view : "panoramica");
+  activate(view === "riepilogo" || panes.some((pane) => pane.id === view) ? view : "panoramica");
 }
 activateFromUrl();
 window.addEventListener("hashchange", activateFromUrl);
@@ -58,20 +60,24 @@ if (powerForm) {
   const readableWatts = (watts) => watts == null ? "—" : wattsFormat.format(watts) + " W";
   let timer;
   let saving;
-  let pending = false;
+  let dirty = false;
 
   function savePower() {
-    pending = true;
-    if (!saving) saving = sendPower().finally(() => { saving = undefined; });
-    return saving;
+    clearTimeout(timer);
+    timer = undefined;
+    if (!saving && dirty) saving = sendPower().finally(() => { saving = undefined; });
+    return saving || Promise.resolve(true);
   }
 
   async function sendPower() {
     try {
-      while (pending) {
-        pending = false;
+      while (dirty) {
         const basis = source.value === "wall" ? wall : cabinet;
-        if (basis.value === "" || !basis.validity.valid) continue;
+        if (basis.value === "" || !basis.validity.valid) {
+          status.textContent = "Inserisci una potenza tra zero e il massimo consentito.";
+          return false;
+        }
+        dirty = false;
         status.textContent = "Aggiornamento…";
         const response = await fetch(powerForm.action, {
           method: "POST", headers: {"X-LED-Overview": "power"},
@@ -87,15 +93,19 @@ if (powerForm) {
         for (const cell of document.querySelectorAll("[data-circuit-watts]")) {
           cell.textContent = readableWatts(result.circuits[cell.dataset.circuitWatts]);
         }
-        status.textContent = "Potenza aggiornata.";
+        status.textContent = "Potenza salvata.";
       }
+      return true;
     } catch {
-      status.textContent = "Potenza non aggiornata. Controlla il valore oppure ricarica la pagina.";
+      dirty = true;
+      status.textContent = "Potenza non salvata. Controlla il valore e riprova.";
+      return false;
     }
   }
 
   function sync(from, to, factor, key) {
     source.value = key;
+    dirty = true;
     to.value = from.value === "" || !from.validity.valid ? ""
       : Number((from.valueAsNumber * factor).toPrecision(12)).toString();
     clearTimeout(timer);
@@ -107,39 +117,36 @@ if (powerForm) {
       status.textContent = "Inserisci una potenza tra zero e il massimo consentito.";
     }
   }
-  function flushPower() {
-    if (!timer) return saving;
-    clearTimeout(timer);
-    timer = undefined;
-    return savePower();
-  }
-
   powerForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    flushPower();
+    dirty = true;
+    savePower();
   });
-  matrixForm.addEventListener("submit", async (event) => {
-    if (!saving && !timer) return;
-    event.preventDefault();
-    const submitter = event.submitter;
-    await flushPower();
-    matrixForm.requestSubmit(submitter);
-  });
-  document.querySelector("#print-wiring-pdf")?.addEventListener("click", async (event) => {
-    if (!saving && !timer) return;
-    event.preventDefault();
-    const url = event.currentTarget.href;
-    await flushPower();
-    location.assign(url);
-  });
-  document.querySelector(".wiring-draft-save")?.addEventListener("submit", async (event) => {
-    if (!saving && !timer) return;
-    event.preventDefault();
-    const publisher = event.currentTarget;
-    const submitter = event.submitter;
-    await flushPower();
-    if (!status.textContent.startsWith("Potenza non aggiornata")) publisher.requestSubmit(submitter);
-  });
+
+  function showPowerError() {
+    history.replaceState(null, "", "#panoramica");
+    activate("panoramica");
+    status.scrollIntoView({block: "nearest"});
+  }
+
+  for (const form of [matrixForm, document.querySelector(".wiring-draft-save")].filter(Boolean)) {
+    form.addEventListener("submit", async (event) => {
+      if (!saving && !dirty) return;
+      event.preventDefault();
+      const submitter = event.submitter;
+      if (await savePower()) form.requestSubmit(submitter);
+      else showPowerError();
+    });
+  }
+  for (const link of document.querySelectorAll("[data-wiring-editor-link], #print-wiring-pdf")) {
+    link.addEventListener("click", async (event) => {
+      if (!saving && !dirty) return;
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (await savePower()) location.assign(link.href);
+      else showPowerError();
+    });
+  }
   cabinet.addEventListener("input", () => sync(cabinet, wall, count, "cabinet"));
   wall.addEventListener("input", () => sync(wall, cabinet, 1 / count, "wall"));
 }

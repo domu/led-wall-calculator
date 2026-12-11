@@ -44,7 +44,7 @@
       <label>Potenza massima LED wall (W)<input name="wall_power" type="number" min="0" max="{{ cabinet_count * 1000000 }}" step="any" value="{{ '%0.12g'|format(wall.power * cabinet_count) if wall.power else '' }}"></label>
     </div>
     <p class="muted" id="power-update-status" role="status">I due valori si aggiornano a vicenda.</p>
-    <noscript><button>Aggiorna potenza</button></noscript>
+    <button type="submit">Salva potenza</button>
   </form>
   <details class="wiring-control-form">
     <summary>Risoluzione nativa del cabinet</summary>
@@ -114,6 +114,7 @@
   </div>
   {% endif %}
 </section>
+<div id="riepilogo">
 <section class="card wiring-pane" id="rete">
   <h2>Rete dati</h2>
   {% if summary %}
@@ -155,6 +156,7 @@
   </div>
   {% else %}<p class="muted">Apri l’editor manuale o genera i circuiti dalla scheda Matrice.</p>{% endif %}
 </section>
+</div>
 <dialog id="cabinet-list-dialog" aria-labelledby="cabinet-list-title">
   <h2 id="cabinet-list-title">Cabinet del circuito</h2>
   <div id="cabinet-list-content"></div>

@@ -93,6 +93,8 @@ class ProjectTests(unittest.TestCase):
             self.assertIn("Bozza non salvata", draft.text)
             self.assertIn("Progetto LED wall", draft.text)
             self.assertIn("Schema LED wall", draft.text)
+            self.assertIn('href="#riepilogo">Riepilogo</a>', draft.text)
+            self.assertIn('>Salva potenza</button>', draft.text)
             self.assertIn("1400 × 1000 px", draft.text)
             self.assertIn("Utente <strong>admin</strong>", draft.text)
             self.assertIn("Nessun progetto salvato", client.get("/projects", auth=self.auth).text)
@@ -142,6 +144,9 @@ class ProjectTests(unittest.TestCase):
             }, auth=self.auth, headers={"X-LED-Overview": "power"})
             self.assertEqual(from_total.status_code, 200)
             self.assertEqual(from_total.json(), {"revision": 5, "total": 10500, "circuits": {"AC1": 600}})
+            current_power = client.get(route + "/edit?kind=power&segment=AC1", auth=self.auth)
+            self.assertIn('"cabinetWatts": 300.0', current_power.text)
+            self.assertIn('id="remove-trace">Rimuovi tracciato', current_power.text)
             with TestClient(create_app(self.archive, *self.auth)) as restarted:
                 recovered = restarted.get(route, auth=self.auth)
                 self.assertIn('value="300.0"', recovered.text)

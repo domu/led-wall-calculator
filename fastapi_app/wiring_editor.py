@@ -161,7 +161,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
     router = APIRouter(prefix="/projects")
     private = {"Cache-Control": "no-store"}
 
-    def editor(request, token, record, kind, segment_id=None, values=None, error=None, status=200, applied=False):
+    def editor(request, token, record, kind, segment_id=None, values=None, error=None, status=200, applied=False, removed=False):
         try:
             geometry, plan, settings = load_editor(record)
         except ValueError as exc:
@@ -203,6 +203,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
         return templates.TemplateResponse(request, "wiring_editor.html", {
             "project": record, "token": token, "kind": kind, "segment_id": segment_id,
             "applied": applied and record.get("is_draft") and current is not None,
+            "removed": removed and current is None,
             "free_drawing": free_drawing_data(geometry, plan, data, kind),
             "segments": segments, "values": values, "controllers": CONTROLLERS,
             "sources": [point for point in plan["points"] if point["kind"] == "power"],
@@ -215,9 +216,9 @@ def editor_router(workspaces, authorize, templates, require_pdf):
 
     @router.get("/{project_id}/wiring/edit", response_class=HTMLResponse)
     def edit(request: Request, project_id: str, kind: Literal["network", "power"],
-             token: Annotated[str, Depends(authorize)], segment: str | None = None, applied: bool = False):
+             token: Annotated[str, Depends(authorize)], segment: str | None = None, applied: bool = False, removed: bool = False):
         record = workspaces.get(project_id, request.state.user["id"])
-        return editor(request, token, record, kind, segment, applied=applied)
+        return editor(request, token, record, kind, segment, applied=applied, removed=removed)
 
     @router.post("/{project_id}/wiring/edit", response_class=HTMLResponse)
     async def save(request: Request, project_id: str, kind: Literal["network", "power"],
@@ -245,7 +246,11 @@ def editor_router(workspaces, authorize, templates, require_pdf):
         await run_in_threadpool(workspaces.save_wiring, project_id, owner, record["revision"], {
             "settings": settings, "geometry": geometry, "plan": plan,
         })
-        if record.get("is_draft") and not remove:
+        if remove:
+            query = urlencode({"kind": kind, "removed": 1})
+            return RedirectResponse(f"/projects/{project_id}/wiring/edit?{query}#schema-led-wall",
+                                    status_code=303, headers=private)
+        if record.get("is_draft"):
             saved_segment = plan[f"{kind}_segments"][-1]["id"]
             query = urlencode({"kind": kind, "segment": saved_segment, "applied": 1})
             return RedirectResponse(f"/projects/{project_id}/wiring/edit?{query}#schema-led-wall",

@@ -137,6 +137,10 @@ class WiringTests(unittest.TestCase):
             removed = client.post(editor + "?kind=power&segment=AC1", auth=auth,
                                   data={"token": token, "revision": 4, "action": "remove"})
             self.assertEqual(removed.status_code, 200)
+            self.assertEqual(removed.url.path, editor)
+            self.assertNotIn("segment", removed.url.params)
+            self.assertIn('role="status">Tracciato rimosso.', removed.text)
+            self.assertIn('id="wall-wiring-overview"', removed.text)
             self.assertNotIn("400 W", removed.text)
             network_only = client.get(path + "/wiring/pdf", auth=auth)
             self.assertIn(b"Nessun circuito salvato", network_only.content)

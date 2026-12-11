@@ -61,7 +61,7 @@
     <label>Primo cabinet
       <input name="entry" value="{{ values.entry }}" placeholder="Primo della sequenza" autocapitalize="characters">
     </label>
-    {% if segment_id %}<button class="secondary-button" name="action" value="remove" formnovalidate>Rimuovi circuito</button>{% endif %}
+    {% if segment_id %}<button type="submit" id="confirm-remove-trace" name="action" value="remove" formnovalidate hidden>Conferma rimozione</button>{% endif %}
   </form>
 {% include "wiring_free.html" %}
 <script id="wiring-data" type="application/json">{{ {

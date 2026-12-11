@@ -2,6 +2,11 @@ import {diagramPaths, diagramPosition, paintGrid, paintWiringPaths} from "./wiri
 
 const form = document.querySelector("#wiring-editor");
 const data = JSON.parse(document.querySelector("#wiring-data").textContent);
+document.querySelector("#remove-trace")?.addEventListener("click", () => {
+  if (window.confirm(`Rimuovere il tracciato ${data.selected}?`)) {
+    form.requestSubmit(document.querySelector("#confirm-remove-trace"));
+  }
+});
 const cabinetButtons = [...document.querySelectorAll("[data-cabinet]")];
 const canvas = document.querySelector("#wall-wiring-overview");
 const ctx = canvas.getContext("2d");
