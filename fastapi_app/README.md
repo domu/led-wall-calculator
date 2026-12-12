@@ -19,15 +19,14 @@ L'archivio si apre su `/panels`. Compose espone l'app solo su loopback.
 Per usare l'anteprima via rete configura HTTPS davanti al servizio.
 La password rimane fuori dal repository, dall'immagine e dal volume dei dati.
 
-Al primo avvio Alembic crea lo schema SQLite e importa `panel_archive.json`. Per partire da un export
-Streamlit, sostituisci quel file nel checkout prima della build e usa un volume
+Al primo avvio Alembic crea lo schema SQLite e importa `panel_archive.json`. Per partire da un archivio JSON esportato, sostituisci quel file nel checkout prima della build e usa un volume
 nuovo. Un database già inizializzato conserva i dati esistenti dopo le ricostruzioni.
 I profili, incluso il cablaggio eventualmente presente, si possono esportare
 in JSON dalla pagina archivio. Per un backup completo ferma il servizio e copia
 il file SQLite dal volume `led-wall-fastapi-data` di Compose.
 
 Il calcolatore pubblico espone anche `POST /api/calculate` e la specifica su
-`/docs`. La configurazione FastAPI è indipendente dai file di avvio Streamlit.
+`/docs`.
 
 ## Area progetto riservata
 
@@ -40,7 +39,6 @@ del LED wall. Il riepilogo viene ricalcolato quando riapri il progetto.
 
 Alembic aggiunge la tabella dei progetti al database esistente. Conserva lo
 stesso volume Compose e l'override della password già configurato.
-L'editor dei cablaggi, i PDF tecnici e gli account multiutente sono fasi successive.
 
 ## Collaudo
 

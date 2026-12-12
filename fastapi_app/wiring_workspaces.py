@@ -56,6 +56,13 @@ class WiringWorkspaces:
             raise HTTPException(404, "Progetto non trovato.")
         return record
 
+    def get_for_edit(self, key, owner, submitted_revision, *,
+                     conflict_detail="Il progetto è stato aggiornato. Riaprilo prima di continuare."):
+        record = self.get(key, owner)
+        if submitted_revision != str(record["revision"]):
+            raise HTTPException(409, conflict_detail)
+        return record
+
     @staticmethod
     def _check_revision(record, revision):
         if record["revision"] != revision:

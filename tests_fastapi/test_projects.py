@@ -13,6 +13,7 @@ from fastapi_app.archive import Archive
 from fastapi_app.calculator import WallInput
 from fastapi_app.db import projects
 from fastapi_app.main import APP_DIR, create_app
+from fastapi_app.projects import ProjectDetails, ProjectStore
 from panel_archive import PANEL_ARCHIVE_PATH, load_panel_archive
 
 
@@ -21,6 +22,32 @@ class ProjectTests(unittest.TestCase):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.archive = Archive(directory / "panels.sqlite3", PANEL_ARCHIVE_PATH)
         self.auth = ("admin", "test-password")
+
+    def test_quote_pdf_uses_saved_project_and_requires_pdf_access(self):
+        with TestClient(create_app(self.archive, *self.auth)) as client:
+            project_id = ProjectStore(self.archive.engine).save(
+                ProjectDetails(name="Prova", customer="Società Demo"), WallInput(),
+            )
+            path = f"/projects/{project_id}"
+            page = client.get(path, auth=self.auth)
+            self.assertIn("Scarica preventivo", page.text)
+            token = re.search(r'name="token" value="([^"]+)"', page.text).group(1)
+            fields = {"token": token, "cabinet_price": "125.50"}
+            endpoint = path + "/quote.pdf"
+            self.assertEqual(client.post(endpoint, data=fields).status_code, 401)
+            self.assertEqual(client.post(endpoint, data={**fields, "token": "wrong"}, auth=self.auth).status_code, 403)
+            self.assertEqual(client.post(endpoint, data={**fields, "cabinet_price": "-1"}, auth=self.auth).status_code, 422)
+            self.assertEqual(client.post(endpoint, data={**fields, "controller_price": "1"}, auth=self.auth).status_code, 422)
+            Accounts(self.archive.engine).create("commerciale", "test-password", "commercial", False)
+            limited = ("commerciale", "test-password")
+            self.assertNotIn("Scarica preventivo", client.get(path, auth=limited).text)
+            self.assertEqual(client.post(endpoint, data=fields, auth=limited).status_code, 403)
+            response = client.post(endpoint, data=fields, auth=self.auth)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["content-type"], "application/pdf")
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            self.assertIn("Societ%C3%A0_Demo", response.headers["content-disposition"])
+            self.assertTrue(response.content.startswith(b"%PDF-"))
 
     def test_existing_database_upgrade_and_project_workflow(self):
         config = Config()

@@ -102,9 +102,10 @@ def free_wiring_router(workspaces, authorize):
             revision = form.get("revision")
             raw = str(form.get("drawing", ""))
         owner = request.state.user["id"]
-        record = await run_in_threadpool(workspaces.get, project_id, owner)
-        if revision != str(record["revision"]):
-            raise HTTPException(409, "Il progetto è stato aggiornato. Riapri il disegno prima di salvare.")
+        record = await run_in_threadpool(
+            workspaces.get_for_edit, project_id, owner, revision,
+            conflict_detail="Il progetto è stato aggiornato. Riapri il disegno prima di salvare.",
+        )
         try:
             update = FreeDrawing.model_validate_json(raw)
             geometry, plan, settings = load_editor(record)

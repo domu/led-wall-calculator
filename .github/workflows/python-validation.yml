@@ -15,7 +15,9 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          python -m pip install -r fastapi_app/requirements.txt 'httpx>=0.28,<1'
           python -m pip check
       - name: Run unit tests
         run: python -m unittest discover -v
+      - name: Run FastAPI tests
+        run: python -m unittest discover -s tests_fastapi -v

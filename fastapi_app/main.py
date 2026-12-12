@@ -18,6 +18,7 @@ from led_products import MAINTENANCE, PRODUCTS
 from .accounts import Accounts
 from .archive import Archive
 from .auth import configure_access
+from .deployment import deployment_router
 from .free_wiring import free_wiring_router
 from .calculator import WallInput, calculate, wall_form_values
 from .project_wiring import wiring_router
@@ -64,10 +65,11 @@ def create_app(archive=None, username=None, password=None):
     templates = Jinja2Templates(directory=APP_DIR / "templates")
     asset_versions = {
         name: sha256((APP_DIR / "static" / name).read_bytes()).hexdigest()[:12]
-        for name in ("style.css", "calculator.js", "wiring_overview.js", "wiring_free.js", "wiring_editor.js")
+        for name in ("style.css", "calculator.js", "wiring_overview.js", "wiring_free.js", "wiring_editor.js",
+                     "deployment.js")
     }
     templates.env.globals["asset_versions"] = asset_versions
-    templates.env.globals["development_version"] = os.getenv("LED_WALL_GIT_VERSION", "")
+    app.include_router(deployment_router(os.getenv("LED_WALL_RELEASE_VERSION", "")))
     authorize, require_admin, require_pdf = configure_access(app, templates, accounts)
 
     def commercial(request, values, result=None, error=None, status=200, project=None):
@@ -156,7 +158,7 @@ def create_app(archive=None, username=None, password=None):
     projects = ProjectStore(archive.engine)
     workspaces = WiringWorkspaces(projects)
     app.include_router(wiring_router(workspaces, authorize, templates, commercial))
-    app.include_router(project_router(projects, authorize, templates, commercial))
+    app.include_router(project_router(projects, authorize, require_pdf, templates, commercial))
     app.include_router(editor_router(workspaces, authorize, templates, require_pdf))
     app.include_router(free_wiring_router(workspaces, authorize))
     app.include_router(users_router(accounts, require_admin, templates))

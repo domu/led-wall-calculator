@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile.fastapi
       target: app
       args:
-        LED_WALL_GIT_VERSION: ${LED_WALL_GIT_VERSION:-}
+        LED_WALL_RELEASE_VERSION: ${LED_WALL_RELEASE_VERSION:-}
     image: led-wall-calculator:fastapi-preview
     ports:
       - "127.0.0.1:${LED_WALL_PORT:-8000}:8000"
@@ -13,6 +13,7 @@ services:
       LED_WALL_ARCHIVE_USER: ${LED_WALL_ARCHIVE_USER:-admin}
     volumes:
       - led-wall-fastapi-data:/app/data
+      - "${HOME}/Library/Application Support/MacDockerHub/inventory:/run/docker-inventory:ro"
     restart: unless-stopped
 
 volumes:

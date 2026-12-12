@@ -1,12 +1,17 @@
 import hmac
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
+
+from export_filename import pdf_filename
+from quote_pdf import build_quote_pdf
 
 from .calculator import WallInput, calculate, wall_form_values
 from .db import projects
@@ -89,7 +94,7 @@ class ProjectStore:
                 raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
 
 
-def project_router(store, authorize, templates, render_calculator):
+def project_router(store, authorize, require_pdf, templates, render_calculator):
     router = APIRouter(prefix="/projects", dependencies=[Depends(authorize)])
     protected = {"Cache-Control": "no-store"}
 
@@ -97,6 +102,7 @@ def project_router(store, authorize, templates, render_calculator):
                result=None, error=None, status=200):
         return render_calculator(request, values, result, error, status, project={
             "id": project_id, "revision": revision, "token": token, "details": details or {},
+            "can_pdf": request.state.user["can_pdf"],
         })
 
     @router.get("", response_class=HTMLResponse)
@@ -116,6 +122,42 @@ def project_router(store, authorize, templates, render_calculator):
             raise HTTPException(404, "Progetto non trovato.")
         data = WallInput.model_validate(record["configuration"])
         return editor(request, token, data.model_dump(), record, project_id, record["revision"], calculate(data))
+
+    @router.post("/{project_id}/quote.pdf")
+    def quote_pdf(
+        project_id: int,
+        token: Annotated[str, Depends(require_pdf)],
+        form_token: Annotated[str, Form(alias="token")],
+        cabinet_price: Annotated[Decimal, Form(ge=0, max_digits=10, decimal_places=2)],
+        controller: Annotated[str, Form(max_length=100)] = "",
+        controller_price: Annotated[Decimal, Form(ge=0, max_digits=10, decimal_places=2)] = Decimal("0"),
+        installation_price: Annotated[Decimal, Form(ge=0, max_digits=10, decimal_places=2)] = Decimal("0"),
+    ):
+        if not hmac.compare_digest(form_token.encode(), token.encode()):
+            raise HTTPException(403, "Modulo non valido.")
+        controller = controller.strip()
+        if controller_price and not controller:
+            raise HTTPException(422, "Indica il controller per aggiungerne il prezzo.")
+        record = store.get(project_id)
+        if record is None:
+            raise HTTPException(404, "Progetto non trovato.")
+        try:
+            configuration = WallInput.model_validate(record["configuration"])
+            result = calculate(configuration)
+        except ValueError as exc:
+            raise HTTPException(422, "Controlla la configurazione del progetto.") from exc
+        if result is None:
+            raise HTTPException(422, "Nessun cabinet intero rientra nelle dimensioni.")
+        pdf = build_quote_pdf(
+            record["customer"], result["width"], result["height"], result["nx"] * result["ny"],
+            cabinet_price, controller, controller_price, "", installation_price, record["notes"],
+            environment=configuration.environment, maintenance=configuration.maintenance,
+            pitch=configuration.pitch, product_code=result["product"],
+        )
+        filename = pdf_filename("preventivo-led-wall", record["customer"])
+        return Response(pdf, media_type="application/pdf", headers={
+            **protected, "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+        })
 
     async def save(request, token, project_id=None):
         async with request.form() as form:

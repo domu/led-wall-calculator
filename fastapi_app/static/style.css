@@ -208,3 +208,21 @@ main a.danger, .danger-button { color: #852d29; border: 1px solid #d5aaa7; backg
 }
 .copyright-email { margin-inline-start: auto; }
 .copyright small { font-size: clamp(.63rem, 1.4vw, .82rem); }
+
+.deployment-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  padding: .25rem 1rem;
+}
+.deployment-status small { display: inline-flex; gap: .35rem; align-items: baseline; }
+.development-dot {
+  display: inline-block;
+  flex: 0 0 .65rem;
+  height: .65rem;
+  border-radius: 50%;
+  background: #64748b;
+}
+.development-dot[data-age="recent"] { background: #15803d; }
+.development-dot[data-age="today"] { background: #c65a0a; }
+.development-dot[data-age="older"] { background: #c02525; }

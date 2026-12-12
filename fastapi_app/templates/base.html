@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}LED Wall Calculator{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='style.css').path }}?v={{ asset_versions['style.css'] }}">
+  <script src="{{ url_for('static', path='deployment.js').path }}?v={{ asset_versions['deployment.js'] }}" defer></script>
 </head>
 <body>
   <header class="top"><nav aria-label="Navigazione">
@@ -29,8 +30,12 @@
     {% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
+  <aside class="deployment-status" aria-label="Stato di LED Wall Calculator">
+    <small id="deployment-containers">Stato container in verifica</small>
+    <small><span class="development-dot" id="development-dot" aria-hidden="true"></span><span id="deployment-commit">Ultimo commit GitHub in verifica</span></small>
+  </aside>
   <footer class="copyright">
-    <small>© 2026 Davide Pedretti Biagioni{% if development_version %} - versione sviluppo {{ development_version }}{% endif %}</small>
+    <small>© 2026 Davide Pedretti Biagioni<span id="deployment-version"></span></small>
     <small class="copyright-email">davide.pedrettibiagioni@gmail.com</small>
     <small>+39 340 919 1257</small>
   </footer>

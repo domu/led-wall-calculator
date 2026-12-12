@@ -233,9 +233,7 @@ def editor_router(workspaces, authorize, templates, require_pdf):
                 values["limit_watts"] = str(form["limit_watts"]).strip()
             remove = form.get("action") == "remove"
         owner = request.state.user["id"]
-        record = await run_in_threadpool(workspaces.get, project_id, owner)
-        if revision != str(record["revision"]):
-            raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
+        record = await run_in_threadpool(workspaces.get_for_edit, project_id, owner, revision)
         try:
             geometry, plan, settings = load_editor(record)
             plan = edit_segment(plan, layout_for(geometry), kind, segment, values, remove=remove)

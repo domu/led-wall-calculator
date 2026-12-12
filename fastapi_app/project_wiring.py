@@ -262,9 +262,7 @@ def wiring_router(workspaces, authorize, templates, commercial):
             total_power = form.get("wall_power")
             power_source = form.get("power_source")
         owner = request.state.user["id"]
-        record = await run_in_threadpool(workspaces.get, project_id, owner)
-        if revision != str(record["revision"]):
-            raise HTTPException(409, "Il progetto è stato aggiornato. Riaprilo prima di continuare.")
+        record = await run_in_threadpool(workspaces.get_for_edit, project_id, owner, revision)
         configuration = WallInput.model_validate(record["configuration"])
         if action == "save_project" and record.get("is_draft"):
             try:
